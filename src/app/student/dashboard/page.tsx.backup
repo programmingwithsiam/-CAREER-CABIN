@@ -1,0 +1,439 @@
+"use client";
+
+import RequireAuth from "@/components/auth/RequireAuth";
+import { useAuth } from "@/context/AuthContext";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+
+import { useEffect, useState } from "react";
+
+const weeklyData = [
+  { day: "Mon", hours: 4 },
+  { day: "Tue", hours: 6 },
+  { day: "Wed", hours: 3 },
+  { day: "Thu", hours: 7 },
+  { day: "Fri", hours: 5 },
+  { day: "Sat", hours: 8 },
+  { day: "Sun", hours: 2 },
+];
+
+const subjects = [
+  { name: "Mathematics", progress: 78, color: "bg-orange-500", hours: "18.5h" },
+  { name: "Physics", progress: 65, color: "bg-blue-500", hours: "14.2h" },
+  { name: "Chemistry", progress: 52, color: "bg-purple-500", hours: "11.5h" },
+  { name: "English", progress: 85, color: "bg-emerald-500", hours: "9.5h" },
+];
+
+const sessions = [
+  { subject: "Mathematics", topic: "Calculus - Integration", time: "09:00 AM", duration: "1h 30m", color: "bg-orange-500" },
+  { subject: "Physics", topic: "Newtonian Mechanics", time: "11:00 AM", duration: "45m", color: "bg-blue-500" },
+  { subject: "Chemistry", topic: "Chemical Bonding", time: "02:30 PM", duration: "1h", color: "bg-purple-500" },
+];
+
+const exams = [
+  { subject: "Physics", title: "Chapter 04 Assessment", date: "Dec 14, 2026", days: "5 days left" },
+  { subject: "Chemistry", title: "Organic Chemistry Test", date: "Dec 18, 2026", days: "9 days left" },
+];
+
+const navigation = [
+  { label: "Overview", href: "/student/dashboard", icon: "⌂" },
+  { label: "My Bookings", href: "/student/bookings", icon: "▦" },
+  { label: "Study Planner", href: "/student/planner", icon: "▤" },
+  { label: "Focus Timer", href: "/student/timer", icon: "◷" },
+  { label: "My Courses", href: "/student/courses", icon: "▣" },
+  { label: "Mock Tests", href: "/student/tests", icon: "✎" },
+  { label: "Analytics", href: "/student/analytics", icon: "▥" },
+  { label: "My Profile", href: "/student/profile", icon: "◎" },
+];
+
+function formatTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function DashboardContent() {
+  const { user } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
+  const [seconds, setSeconds] = useState(25 * 60);
+  const [completedSessions, setCompletedSessions] = useState(0);
+
+  useEffect(() => {
+    if (!isRunning || seconds <= 0) {
+      if (seconds === 0) setIsRunning(false);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setSeconds((current) => Math.max(0, current - 1));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isRunning, seconds]);
+
+  const progress = ((25 * 60 - seconds) / (25 * 60)) * 100;
+
+  function resetTimer() {
+    setIsRunning(false);
+    setSeconds(25 * 60);
+  }
+
+  function completeTimer() {
+    setIsRunning(false);
+    setCompletedSessions((count) => count + 1);
+    setSeconds(25 * 60);
+  }
+
+  useEffect(() => {
+    if (seconds === 0) completeTimer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds]);
+
+  return (
+    <main className="min-h-screen bg-[#090b0a] text-white">
+      <div className="flex min-h-screen">
+
+        {/* Desktop Sidebar */}
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#0d100e] p-6 lg:flex lg:flex-col">
+          <a href="/" className="text-2xl font-bold tracking-tight">
+            Career<span className="text-orange-500">Cabin.</span>
+          </a>
+
+          <p className="mt-12 mb-4 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500">
+            Workspace
+          </p>
+
+          <nav className="space-y-2">
+            {navigation.map((item) => {
+              const active = item.href === "/student/dashboard";
+
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+                    active
+                      ? "bg-orange-500 text-black font-semibold"
+                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <span className="text-lg">{item.icon}</span>
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5">
+            <p className="text-sm font-semibold">Stay Consistent.</p>
+            <p className="mt-2 text-xs leading-6 text-gray-400">
+              Every focused hour takes you closer to your goals.
+            </p>
+            <a href="/student/planner" className="mt-4 block text-xs font-semibold text-orange-400">
+              View Study Plan →
+            </a>
+          </div>
+
+          <a href="/" className="mt-6 text-xs text-gray-500 hover:text-white">
+            ← Back to website
+          </a>
+        </aside>
+
+        {/* Main Content */}
+        <div className="min-w-0 flex-1">
+
+          {/* Topbar */}
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#090b0a]/90 px-5 py-4 backdrop-blur-xl sm:px-8">
+            <div>
+              <p className="text-xs text-gray-500">Student Workspace</p>
+              <h1 className="mt-1 text-lg font-semibold">Dashboard</h1>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="rounded-lg border border-white/10 px-3 py-2 text-sm lg:hidden"
+                aria-label="Toggle navigation"
+              >
+                ☰
+              </button>
+
+              <div className="hidden text-right sm:block">
+                <p className="text-sm font-medium">{user?.displayName || "Student"}</p>
+                <button onClick={() => signOut(auth)} className="text-xs text-orange-400 hover:text-orange-300">Sign out</button>
+              </div>
+
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-500/15 font-semibold text-orange-400">
+                S
+              </div>
+            </div>
+          </header>
+
+          {/* Mobile Navigation */}
+          {menuOpen && (
+            <nav className="border-b border-white/10 bg-[#0d100e] p-4 lg:hidden">
+              <div className="grid grid-cols-2 gap-2">
+                {navigation.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-lg px-3 py-3 text-sm text-gray-300 hover:bg-white/5"
+                  >
+                    {item.icon} &nbsp; {item.label}
+                  </a>
+                ))}
+              </div>
+            </nav>
+          )}
+
+          <div className="mx-auto max-w-7xl space-y-8 p-5 sm:p-8">
+
+            {/* Welcome */}
+            <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#21180f] via-[#171713] to-[#111412] p-7 sm:p-10">
+              <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-orange-500/10 blur-3xl" />
+
+              <div className="relative z-10">
+                <p className="text-xs font-semibold tracking-[0.25em] text-orange-400">
+                  YOUR LEARNING JOURNEY
+                </p>
+                <h2 className="mt-5 text-3xl font-semibold sm:text-4xl">
+                  Welcome back, Student.
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-gray-400">
+                  Make today count. Stay focused, track your progress and keep
+                  moving towards your academic goals.
+                </p>
+
+                <a
+                  href="/student/planner"
+                  className="mt-7 inline-block rounded-full bg-orange-500 px-6 py-3 text-sm font-semibold text-black transition hover:bg-orange-400"
+                >
+                  Plan Your Day ↗
+                </a>
+              </div>
+            </section>
+
+            {/* Statistics */}
+            <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              {[
+                { label: "Study Hours", value: "5.5h", change: "Today's sample data", icon: "◷" },
+                { label: "Daily Goal", value: "69%", change: "5.5 of 8 hours", icon: "◎" },
+                { label: "Focus Sessions", value: String(completedSessions), change: "Completed on this device", icon: "◉" },
+                { label: "Weekly Hours", value: "35h", change: "Sample weekly data", icon: "▥" },
+              ].map((stat) => (
+                <article key={stat.label} className="rounded-2xl border border-white/10 bg-[#111512] p-5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-gray-400">{stat.label}</p>
+                    <span className="text-xl text-orange-400">{stat.icon}</span>
+                  </div>
+                  <p className="mt-5 text-3xl font-semibold">{stat.value}</p>
+                  <p className="mt-2 text-[11px] text-gray-500">{stat.change}</p>
+                </article>
+              ))}
+            </section>
+
+            {/* Main Grid */}
+            <section className="grid gap-6 xl:grid-cols-3">
+
+              {/* Analytics */}
+              <article className="rounded-2xl border border-white/10 bg-[#111512] p-6 xl:col-span-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">Study Analytics</h3>
+                    <p className="mt-1 text-xs text-gray-500">Your weekly study activity</p>
+                  </div>
+                  <span className="rounded-full border border-white/10 px-3 py-2 text-xs text-gray-400">
+                    This Week
+                  </span>
+                </div>
+
+                <div className="mt-8 flex h-52 items-end justify-between gap-3">
+                  {weeklyData.map((item) => (
+                    <div key={item.day} className="flex h-full flex-1 flex-col items-center justify-end gap-3">
+                      <span className="text-[10px] text-gray-400">{item.hours}h</span>
+                      <div className="flex h-36 w-full items-end overflow-hidden rounded-t-lg bg-white/5">
+                        <div
+                          className={`w-full rounded-t-lg transition-all ${
+                            item.day === "Sat" ? "bg-orange-500" : "bg-orange-500/50"
+                          }`}
+                          style={{ height: `${(item.hours / 8) * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] text-gray-500">{item.day}</span>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              {/* Pomodoro */}
+              <article className="rounded-2xl border border-white/10 bg-[#111512] p-6">
+                <div>
+                  <h3 className="font-semibold">Focus Timer</h3>
+                  <p className="mt-1 text-xs text-gray-500">Pomodoro session</p>
+                </div>
+
+                <div className="relative mx-auto mt-8 flex h-48 w-48 items-center justify-center">
+                  <svg className="absolute inset-0 -rotate-90" viewBox="0 0 192 192">
+                    <circle cx="96" cy="96" r="84" stroke="currentColor" strokeWidth="7" fill="none" className="text-white/10" />
+                    <circle
+                      cx="96"
+                      cy="96"
+                      r="84"
+                      stroke="currentColor"
+                      strokeWidth="7"
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 84}
+                      strokeDashoffset={2 * Math.PI * 84 * (1 - progress / 100)}
+                      className="text-orange-500 transition-all duration-500"
+                    />
+                  </svg>
+
+                  <div className="text-center">
+                    <p className="text-4xl font-semibold tabular-nums">{formatTime(seconds)}</p>
+                    <p className="mt-2 text-xs text-gray-500">
+                      {isRunning ? "Stay focused" : "Ready to focus?"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-7 flex justify-center gap-3">
+                  <button
+                    onClick={() => setIsRunning(!isRunning)}
+                    className="rounded-full bg-orange-500 px-6 py-3 text-sm font-semibold text-black hover:bg-orange-400"
+                  >
+                    {isRunning ? "Pause" : "Start"}
+                  </button>
+                  <button
+                    onClick={resetTimer}
+                    className="rounded-full border border-white/10 px-5 py-3 text-sm text-gray-300 hover:bg-white/5"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <p className="mt-5 text-center text-xs text-gray-500">
+                  Completed sessions: {completedSessions}
+                </p>
+              </article>
+            </section>
+
+            {/* Subjects and Exams */}
+            <section className="grid gap-6 xl:grid-cols-2">
+
+              {/* Subject Progress */}
+              <article className="rounded-2xl border border-white/10 bg-[#111512] p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">Subject Progress</h3>
+                    <p className="mt-1 text-xs text-gray-500">Your learning progress</p>
+                  </div>
+                  <a href="/student/analytics" className="text-xs text-orange-400 hover:text-orange-300">
+                    View all →
+                  </a>
+                </div>
+
+                <div className="mt-7 space-y-7">
+                  {subjects.map((subject) => (
+                    <div key={subject.name}>
+                      <div className="mb-3 flex items-center justify-between">
+                        <p className="text-sm font-medium">{subject.name}</p>
+                        <p className="text-xs text-gray-400">{subject.progress}% · {subject.hours}</p>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                        <div
+                          className={`h-full rounded-full ${subject.color}`}
+                          style={{ width: `${subject.progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              {/* Upcoming Exams */}
+              <article className="rounded-2xl border border-white/10 bg-[#111512] p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">Upcoming Exams</h3>
+                    <p className="mt-1 text-xs text-gray-500">Stay prepared</p>
+                  </div>
+                  <a href="/student/tests" className="text-xs text-orange-400 hover:text-orange-300">
+                    All tests →
+                  </a>
+                </div>
+
+                <div className="mt-7 space-y-4">
+                  {exams.map((exam) => (
+                    <div key={exam.title} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold">{exam.subject}</p>
+                          <p className="mt-2 text-xs text-gray-400">{exam.title}</p>
+                          <p className="mt-2 text-xs text-gray-500">{exam.date}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-orange-500/10 px-3 py-2 text-[10px] text-orange-400">
+                          {exam.days}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            </section>
+
+            {/* Recent Sessions */}
+            <section className="rounded-2xl border border-white/10 bg-[#111512] p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold">Recent Study Sessions</h3>
+                  <p className="mt-1 text-xs text-gray-500">Your recent activity</p>
+                </div>
+                <a href="/student/analytics" className="text-xs text-orange-400 hover:text-orange-300">
+                  View history →
+                </a>
+              </div>
+
+              <div className="mt-6 space-y-2">
+                {sessions.map((session) => (
+                  <div key={session.topic} className="flex flex-col gap-3 rounded-xl p-4 transition hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className={`h-10 w-1 rounded-full ${session.color}`} />
+                      <div>
+                        <p className="text-sm font-medium">{session.subject}</p>
+                        <p className="mt-1 text-xs text-gray-500">{session.topic}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-6 pl-5 text-xs text-gray-500 sm:pl-0">
+                      <span>{session.time}</span>
+                      <span>{session.duration}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Footer */}
+            <footer className="border-t border-white/10 py-6 text-center text-xs text-gray-600">
+              Career Cabin Student Workspace · Built for focused learning.
+            </footer>
+
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+
+export default function StudentDashboard() {
+  return (
+    <RequireAuth>
+      <DashboardContent />
+    </RequireAuth>
+  );
+}
