@@ -15,6 +15,7 @@ const navigation = [
   { label: "Bookings", href: "/admin/bookings", section: "Operations" },
   { label: "Payments", href: "/admin/payments", section: "Operations" },
   { label: "Seats", href: "/admin/seats", section: "Operations" },
+  { label: "Media", href: "/admin/media", section: "Operations" },
   { label: "Memberships", href: "/admin/memberships", section: "Operations" },
   { label: "Courses", href: "/admin/courses", section: "Learning" },
   { label: "Mock tests", href: "/admin/tests", section: "Learning" },

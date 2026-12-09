@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && (
+        ('admin' in request.auth.token && request.auth.token.admin == true)
+        || ('superAdmin' in request.auth.token && request.auth.token.superAdmin == true)
+        || ('role' in request.auth.token && request.auth.token.role in ['admin', 'super_admin'])
+      );
+    }
+
+    match /admin-media/{userId}/{imageId} {
+      allow read: if isAdmin() && request.auth.uid == userId;
+      allow write: if isAdmin()
+        && request.auth.uid == userId
+        && resource == null
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+  }
+}

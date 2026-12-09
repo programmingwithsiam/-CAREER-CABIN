@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
 
 const features = [
@@ -44,23 +45,15 @@ export default function HomePage() {
         <div className="relative">
           <div className="absolute -inset-8 rounded-full bg-orange-500/[0.06] blur-3xl" />
           <div className="relative rounded-2xl border border-white/[0.09] bg-[#111513] p-3">
-            <div className="rounded-xl border border-white/[0.06] bg-[#171c19] p-5 sm:p-7">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-[#94a3a1]">Focus session</p>
-                <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-400">Ready</span>
-              </div>
-              <p className="mt-10 text-6xl font-semibold tracking-tight sm:text-7xl">25:00</p>
-              <div className="mt-8 h-1 overflow-hidden rounded-full bg-white/[0.07]">
-                <div className="h-full w-2/3 rounded-full bg-orange-500" />
-              </div>
-              <div className="mt-7 flex items-center justify-between border-t border-white/[0.07] pt-5">
-                <div>
-                  <p className="text-xs text-[#64716c]">Current task</p>
-                  <p className="mt-1 text-sm">Review chapter notes</p>
-                </div>
-                <button className="h-11 w-11 rounded-full bg-orange-500 text-lg text-black" aria-label="Start focus session">▶</button>
-              </div>
-            </div>
+            <Image
+              src="/images/career-cabin/study-room-01.png"
+              alt="Students studying at Career Cabin in Jatrabari, Dhaka"
+              width={768}
+              height={1024}
+              priority
+              sizes="(max-width: 1024px) 100vw, 42vw"
+              className="aspect-[4/5] w-full rounded-xl object-cover"
+            />
           </div>
         </div>
       </section>
@@ -132,10 +125,15 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-white/[0.07]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 text-xs text-[#64716c] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p>© 2026 Career Cabin</p>
-          <div className="flex gap-5">
-            <Link href="/contact" className="hover:text-white">Contact</Link>
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-[#64716c] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+          <p>© 2026 Career Cabin · Jatrabari, Dhaka</p>
+          <div className="flex flex-wrap gap-5">
+            <a href="tel:+8801340978998" className="hover:text-white">
+              01340-978998
+            </a>
+            <Link href="/contact" className="hover:text-white">
+              Contact & directions
+            </Link>
           </div>
         </div>
       </footer>

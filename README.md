@@ -36,10 +36,15 @@ stored under `seats/{seatId}/availability/{date}`. Booking approval validates
 the requested date/time/seat and checks overlapping reservations in a
 Firestore transaction.
 
-After updating Firestore rules or indexes, deploy them with
-`firebase deploy --only firestore`. The rules prevent client-side role changes
-and booking approvals; privileged admin APIs verify Firebase ID tokens and
-custom claims on the server.
+After enabling Firebase Storage, deploy Firestore and Storage rules with
+`firebase deploy --only firestore,storage`. The admin Media page allows custom-
+claim administrators to upload JPEG, PNG, WebP, and GIF images up to 5 MB and
+copy their download URLs. The rules restrict uploads and reads to the
+authenticated administrator's own media folder.
+
+The Firestore rules prevent client-side role changes and booking approvals;
+privileged admin APIs verify Firebase ID tokens and custom claims on the
+server.
 
 Course/test authoring, announcements, membership plans, student account
 suspension, payment submission/storage previews, provider integrations,

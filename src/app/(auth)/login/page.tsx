@@ -1,16 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  getRedirectResult,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
+  User,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { ensureUserProfile } from "@/lib/user-profile";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+
+function getErrorCode(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error.code;
+  }
+  return "";
+}
+
+function getGoogleSignInError(error: unknown) {
+  const code = getErrorCode(error);
+  if (code === "auth/unauthorized-domain") {
+    return "Google sign-in is not enabled for this site. Add its domain to Firebase Authentication's authorized domains.";
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "Google sign-in is disabled. Enable the Google provider in Firebase Authentication.";
+  }
+  if (code === "auth/network-request-failed") {
+    return "Google sign-in could not reach Firebase. Check your internet connection and try again.";
+  }
+  if (code === "auth/popup-blocked") {
+    return "The sign-in popup was blocked. Allow popups for this site and try again.";
+  }
+  return code
+    ? `Google sign-in failed (${code}). Check Firebase Authentication settings and try again.`
+    : "Google sign-in failed. Check Firebase Authentication settings and try again.";
+}
+
+async function getPostLoginPath(user: User) {
+  await ensureUserProfile(user);
+  const { claims } = await user.getIdTokenResult(true);
+  const hasAdminClaim =
+    claims.admin === true ||
+    claims.superAdmin === true ||
+    claims.role === "admin" ||
+    claims.role === "super_admin";
+  return hasAdminClaim ? "/admin/dashboard" : "/student/dashboard";
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +64,31 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+
+    async function finishGoogleRedirect() {
+      try {
+        const result = await getRedirectResult(auth);
+        if (!result || !active) return;
+
+        setLoading(true);
+        const destination = await getPostLoginPath(result.user);
+        if (active) router.replace(destination);
+      } catch (err: unknown) {
+        console.error("Google sign-in failed:", err);
+        if (active) setError(getGoogleSignInError(err));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void finishGoogleRedirect();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -27,15 +96,20 @@ export default function LoginPage() {
 
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
-      await ensureUserProfile(result.user);
-      router.replace("/student/dashboard");
+      const destination = await getPostLoginPath(result.user);
+      router.replace(destination);
     } catch (err: unknown) {
-      const code = (err as { code?: string }).code;
+      const code = getErrorCode(err);
+      console.error("Email sign-in failed:", err);
       setError(
-        code === "auth/invalid-credential"
+        code === "auth/invalid-credential" ||
+          code === "auth/user-not-found" ||
+          code === "auth/wrong-password"
           ? "Incorrect email or password."
           : code === "auth/too-many-requests"
           ? "Too many attempts. Try again later."
+          : code
+          ? `Login failed (${code}). Please try again.`
           : "Login failed. Please try again."
       );
     } finally {
@@ -49,12 +123,10 @@ export default function LoginPage() {
 
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      await ensureUserProfile(result.user);
-      router.replace("/student/dashboard");
-    } catch {
-      setError("Google sign-in failed. Please try again.");
-    } finally {
+      await signInWithRedirect(auth, provider);
+    } catch (err: unknown) {
+      console.error("Could not start Google sign-in:", err);
+      setError(getGoogleSignInError(err));
       setLoading(false);
     }
   }
