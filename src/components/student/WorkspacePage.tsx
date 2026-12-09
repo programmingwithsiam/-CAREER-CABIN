@@ -6,11 +6,13 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import { updateProfile } from "firebase/auth";
 import { useAuth } from "@/context/AuthContext";
@@ -77,6 +79,11 @@ export default function WorkspacePage({
   const [subject, setSubject] = useState("General");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
+  const [bookingDate, setBookingDate] = useState("");
+  const [timeSlot, setTimeSlot] = useState("");
+  const [seatId, setSeatId] = useState("");
+  const [availableSeats, setAvailableSeats] = useState<{ id: string; label: string }[]>([]);
+  const [seatsLoading, setSeatsLoading] = useState(type === "bookings");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editSubject, setEditSubject] = useState("General");
@@ -117,10 +124,49 @@ export default function WorkspacePage({
     return unsubscribe;
   }, [user, config.collection]);
 
+  useEffect(() => {
+    if (!user || type !== "bookings") return;
+    let active = true;
+    getDocs(query(collection(db, "seats"), where("enabled", "==", true)))
+      .then((snapshot) => {
+        if (active) {
+          setAvailableSeats(
+            snapshot.docs
+              .filter((seat) => seat.data().status === "available")
+              .map((seat) => ({
+                id: seat.id,
+                label:
+                  typeof seat.data().label === "string" ? seat.data().label : seat.id,
+              }))
+          );
+        }
+      })
+      .catch((cause: unknown) => {
+        console.error("Could not load available seats:", cause);
+        if (active) setError("Could not load available seats. Please try again later.");
+      })
+      .finally(() => {
+        if (active) setSeatsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [type, user]);
+
   async function addItem(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!user || !title.trim()) return;
+    if (
+      type === "bookings" &&
+      (!bookingDate ||
+        !/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(timeSlot) ||
+        !seatId)
+    ) {
+      setError("Choose a date, an HH:MM-HH:MM time range, and an available seat.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -134,6 +180,7 @@ export default function WorkspacePage({
           completed: false,
           status: type === "bookings" ? "pending" : "active",
           ...(type === "planner" ? { dueDate: dueDate || null, priority } : {}),
+          ...(type === "bookings" ? { date: bookingDate, timeSlot, seatId } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }
@@ -142,6 +189,9 @@ export default function WorkspacePage({
       setTitle("");
       setDueDate("");
       setPriority("medium");
+      setBookingDate("");
+      setTimeSlot("");
+      setSeatId("");
     } catch (err) {
       console.error(err);
       setError("Could not save. Please check your Firestore Security Rules.");
@@ -255,15 +305,69 @@ export default function WorkspacePage({
               className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none transition focus:border-orange-500"
             />
 
-            <select
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
-            >
-              {["General", "Mathematics", "Physics", "Chemistry", "Biology", "English", "ICT"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            {type !== "bookings" && (
+              <select
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
+              >
+                {["General", "Mathematics", "Physics", "Chemistry", "Biology", "English", "ICT"].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            )}
+
+            {type === "bookings" && (
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="booking-date" className="mb-2 block text-xs text-gray-400">Requested date</label>
+                  <input
+                    id="booking-date"
+                    type="date"
+                    required
+                    value={bookingDate}
+                    onChange={(event) => setBookingDate(event.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="booking-time-slot" className="mb-2 block text-xs text-gray-400">Time range (24-hour HH:MM-HH:MM)</label>
+                  <input
+                    id="booking-time-slot"
+                    type="text"
+                    required
+                    pattern="([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]"
+                    placeholder="09:00-11:00"
+                    maxLength={11}
+                    value={timeSlot}
+                    onChange={(event) => setTimeSlot(event.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="booking-seat" className="mb-2 block text-xs text-gray-400">Seat</label>
+                  <select
+                    id="booking-seat"
+                    required
+                    value={seatId}
+                    onChange={(event) => setSeatId(event.target.value)}
+                    disabled={seatsLoading || availableSeats.length === 0}
+                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500 disabled:opacity-60"
+                  >
+                    <option value="">
+                      {seatsLoading
+                        ? "Loading seats..."
+                        : availableSeats.length
+                          ? "Select a seat"
+                          : "No enabled seats"}
+                    </option>
+                    {availableSeats.map((seat) => (
+                      <option key={seat.id} value={seat.id}>{seat.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
             {type === "planner" && (
               <div className="grid gap-4 sm:grid-cols-2">

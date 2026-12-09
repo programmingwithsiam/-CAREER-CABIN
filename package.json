@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "admin:grant-super-admin": "node scripts/grant-super-admin.cjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",
+    "firebase-admin": "^14.6.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

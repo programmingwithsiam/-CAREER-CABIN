@@ -11,7 +11,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.admin == true;
+      return signedIn() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true)
+        || ('superAdmin' in request.auth.token && request.auth.token.superAdmin == true)
+        || ('role' in request.auth.token && request.auth.token.role in ['admin', 'super_admin'])
+      );
     }
 
     function validStudentProfile(userId) {
@@ -26,6 +30,48 @@ service cloud.firestore {
         ])
         && request.resource.data.uid == userId
         && request.resource.data.role == 'student';
+    }
+
+    function validBookingRequest() {
+      return request.resource.data.keys().hasAll([
+          'title',
+          'subject',
+          'completed',
+          'status',
+          'date',
+          'timeSlot',
+          'seatId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'subject',
+          'completed',
+          'status',
+          'date',
+          'timeSlot',
+          'seatId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() <= 80
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.timeSlot is string
+        && request.resource.data.timeSlot.matches('^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && request.resource.data.seatId is string
+        && request.resource.data.completed == false
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/seats/$(request.resource.data.seatId))
+        && get(/databases/$(database)/documents/seats/$(request.resource.data.seatId)).data.enabled == true
+        && get(/databases/$(database)/documents/seats/$(request.resource.data.seatId)).data.status == 'available';
     }
 
     match /users/{userId} {
@@ -63,27 +109,25 @@ service cloud.firestore {
       match /bookings/{bookingId} {
         allow read: if ownsUser(userId) || isAdmin();
         allow create: if ownsUser(userId)
-          && request.resource.data.status == 'pending';
-        allow update: if (
-            ownsUser(userId)
-            && resource.data.status == 'pending'
-            && request.resource.data.status == 'pending'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'completed',
-              'updatedAt'
-            ])
-          ) || (
-            isAdmin()
-            && resource.data.status == 'pending'
-            && request.resource.data.status in ['approved', 'rejected']
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'status',
-              'updatedAt'
-            ])
-          );
-        allow delete: if (ownsUser(userId) && resource.data.status == 'pending')
-          || isAdmin();
+          && validBookingRequest();
+        allow update: if ownsUser(userId)
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'completed',
+            'updatedAt'
+          ]);
+        allow delete: if ownsUser(userId) && resource.data.status == 'pending';
       }
+    }
+
+    match /seats/{seatId} {
+      allow get, list: if signedIn() && resource.data.enabled == true;
+      allow write: if false;
+    }
+
+    match /adminAuditLogs/{auditId} {
+      allow read, write: if false;
     }
   }
 }
