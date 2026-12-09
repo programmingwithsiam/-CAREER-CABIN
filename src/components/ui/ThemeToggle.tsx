@@ -1,10 +1,20 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useTheme } from "@/context/ThemeContext";
+
+const subscribeToHydration = () => () => undefined;
+const getHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
 export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { theme, toggleTheme } = useTheme();
-  const isLight = theme === "light";
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getHydrationSnapshot,
+    getServerHydrationSnapshot
+  );
+  const isLight = hydrated && theme === "light";
 
   return (
     <button
@@ -12,12 +22,22 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
       onClick={toggleTheme}
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
       title={isLight ? "Dark mode" : "Light mode"}
+      aria-pressed={isLight}
       className={`inline-flex items-center justify-center rounded-lg border border-[var(--border)] text-sm ${
         compact ? "h-10 w-10" : "h-10 gap-2 px-3"
       } bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-elevated)]`}
     >
-      <span aria-hidden="true">{isLight ? "☾" : "☀"}</span>
-      {!compact && <span>{isLight ? "Dark" : "Light"}</span>}
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[18px] w-[18px]">
+        {isLight ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path strokeLinecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+          </>
+        ) : (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M20.2 15.1A8.3 8.3 0 0 1 8.9 3.8 8.4 8.4 0 1 0 20.2 15.1Z" />
+        )}
+      </svg>
+      {!compact && <span>{isLight ? "Light mode" : "Dark mode"}</span>}
     </button>
   );
 }

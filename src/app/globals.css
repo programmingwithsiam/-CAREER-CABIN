@@ -1,25 +1,35 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --background: #18191a;
   --foreground: #e4e6eb;
   --surface: #242526;
   --surface-elevated: #303133;
+  --surface-secondary: #303133;
   --accent: #4599ff;
   --accent-hover: #6babff;
+  --accent-soft: rgb(69 153 255 / 12%);
   --muted: #b0b3b8;
   --border: #3a3b3c;
+  --focus-ring: #4599ff;
+  --selection: rgb(69 153 255 / 35%);
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --background: #f0f2f5;
   --foreground: #1c1e21;
   --surface: #ffffff;
   --surface-elevated: #f7f8fa;
+  --surface-secondary: #f7f8fa;
   --accent: #1877f2;
   --accent-hover: #166fe5;
+  --accent-soft: rgb(24 119 242 / 10%);
   --muted: #65676b;
   --border: #dadde1;
+  --focus-ring: #1877f2;
+  --selection: rgb(24 119 242 / 22%);
 }
 
 @theme inline {
@@ -41,57 +51,94 @@ body {
 
 html,
 body,
-main,
-aside,
-header,
-article,
-section,
-nav,
-input,
-select,
-textarea,
-button {
+* {
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 
-:root[data-theme="light"] [class*="bg-[#090b0a"],
-:root[data-theme="light"] [class*="bg-[#0d100e"],
-:root[data-theme="light"] [class*="bg-[#111512"],
-:root[data-theme="light"] [class*="bg-[#111513"],
-:root[data-theme="light"] [class*="bg-[#141715"],
-:root[data-theme="light"] [class*="bg-[#171a16"],
-:root[data-theme="light"] [class*="bg-[#171c19"] {
+:root [class*="bg-[#"],
+:root [class*="from-[#"],
+:root [class*="via-[#"],
+:root [class*="to-[#"] {
   background-color: var(--surface) !important;
+  background-image: none !important;
 }
 
-:root[data-theme="light"] [class*="border-white"] {
+:root [class*="bg-[#090b0a"] {
+  background-color: var(--surface-secondary) !important;
+}
+
+:root [class*="bg-[#171a16"],
+:root [class*="bg-[#171c19"],
+:root [class*="bg-[#21180f"],
+:root [class*="from-[#"] {
+  background-color: var(--surface-elevated) !important;
+}
+
+:root main[class*="bg-[#090b0a"],
+:root main[class*="bg-[#0d100e"] {
+  background-color: var(--background) !important;
+}
+
+:root[data-theme="light"] [class*="bg-white/"],
+:root[data-theme="light"] [class*="hover:bg-white/"]:hover {
+  background-color: var(--surface-secondary) !important;
+}
+
+:root[data-theme="light"] [class*="bg-black/"] {
+  background-color: rgb(28 30 33 / 4%) !important;
+}
+
+:root [class*="border-white"] {
   border-color: var(--border) !important;
 }
 
-:root[data-theme="light"] [class~="text-white"],
-:root[data-theme="light"] [class*="text-gray-300"],
-:root[data-theme="light"] [class*="text-gray-400"] {
+:root [class~="text-white"],
+:root [class*="text-gray-300"],
+:root [class*="text-gray-400"] {
   color: var(--foreground) !important;
 }
 
-:root[data-theme="light"] [class*="text-gray-500"],
-:root[data-theme="light"] [class*="text-[#64716c"],
-:root[data-theme="light"] [class*="text-[#94a3a1"] {
+:root [class*="text-gray-500"],
+:root [class*="text-[#64716c"],
+:root [class*="text-[#94a3a1"] {
   color: var(--muted) !important;
 }
 
-:root[data-theme="light"] [class*="bg-orange-500"] {
+:root [class~="bg-orange-500"],
+:root [class~="bg-orange-400"] {
   background-color: var(--accent) !important;
 }
 
-:root[data-theme="light"] [class*="bg-orange-500"][class*="text-black"] {
+:root [class*="bg-orange-"][class~="text-black"] {
   color: #ffffff !important;
 }
 
-:root[data-theme="light"] [class*="text-orange-"],
-:root[data-theme="light"] [class*="border-orange-"] {
+:root [class*="bg-orange-500/"],
+:root [class*="bg-orange-400/"] {
+  background-color: var(--accent-soft) !important;
+}
+
+:root [class*="text-orange-"] {
   color: var(--accent) !important;
+}
+
+:root [class*="border-orange-"] {
   border-color: var(--accent) !important;
+}
+
+:root [class*="border-orange-"][class*="/"] {
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent) !important;
+}
+
+input,
+select,
+textarea {
+  color: var(--foreground);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
 }
 
 button,
@@ -109,12 +156,12 @@ a {
 }
 
 ::selection {
-  background: rgba(249, 115, 22, 0.35);
-  color: #fff;
+  background: var(--selection);
+  color: var(--foreground);
 }
 
 :focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 

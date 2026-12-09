@@ -71,8 +71,8 @@ export default function LoginPage() {
       </section>
       <div className="flex min-h-screen items-center px-5 py-12 sm:px-10 lg:px-12">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-10 flex items-center justify-between lg:hidden">
-            <Link href="/" className="text-xl font-bold">Career<span className="text-orange-500"> Cabin</span></Link>
+          <div className="mb-10 flex items-center justify-between">
+            <Link href="/" className="text-xl font-bold lg:hidden">Career<span className="text-orange-500"> Cabin</span></Link>
             <ThemeToggle compact />
           </div>
           <h1 className="text-2xl font-semibold">Welcome back</h1>

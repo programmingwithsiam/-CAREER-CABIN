@@ -16,7 +16,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#090b0a] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--background)] text-[var(--foreground)]">
         <div className="text-center">
           <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
           <p className="mt-4 text-sm text-gray-400">Checking your account...</p>

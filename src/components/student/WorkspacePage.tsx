@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   addDoc,
   collection,
@@ -23,6 +23,8 @@ type Item = {
   title?: string;
   description?: string;
   subject?: string;
+  dueDate?: string;
+  priority?: "low" | "medium" | "high";
   status?: string;
   completed?: boolean;
   createdAt?: unknown;
@@ -73,8 +75,16 @@ export default function WorkspacePage({
   const [items, setItems] = useState<Item[]>([]);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("General");
+  const [dueDate, setDueDate] = useState("");
+  const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editSubject, setEditSubject] = useState("General");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [editPriority, setEditPriority] = useState<"low" | "medium" | "high">("medium");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -123,12 +133,15 @@ export default function WorkspacePage({
           subject,
           completed: false,
           status: type === "bookings" ? "pending" : "active",
+          ...(type === "planner" ? { dueDate: dueDate || null, priority } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }
       );
 
       setTitle("");
+      setDueDate("");
+      setPriority("medium");
     } catch (err) {
       console.error(err);
       setError("Could not save. Please check your Firestore Security Rules.");
@@ -164,6 +177,40 @@ export default function WorkspacePage({
     } catch (err) {
       console.error(err);
       setError("Could not delete this item.");
+    }
+  }
+
+  function startEditing(item: Item) {
+    setEditingId(item.id);
+    setEditTitle(item.title || "");
+    setEditSubject(item.subject || "General");
+    setEditDueDate(item.dueDate || "");
+    setEditPriority(item.priority || "medium");
+    setError("");
+  }
+
+  async function saveEdit(item: Item) {
+    if (!user || !editTitle.trim()) {
+      setError("Enter a task title before saving.");
+      return;
+    }
+
+    setUpdating(true);
+    setError("");
+    try {
+      await updateDoc(doc(db, "users", user.uid, config.collection, item.id), {
+        title: editTitle.trim(),
+        subject: editSubject,
+        dueDate: editDueDate || null,
+        priority: editPriority,
+        updatedAt: serverTimestamp(),
+      });
+      setEditingId(null);
+    } catch (err) {
+      console.error(err);
+      setError("Could not save your task changes.");
+    } finally {
+      setUpdating(false);
     }
   }
 
@@ -218,6 +265,34 @@ export default function WorkspacePage({
               ))}
             </select>
 
+            {type === "planner" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="task-due-date" className="mb-2 block text-xs text-gray-400">Due date</label>
+                  <input
+                    id="task-due-date"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="task-priority" className="mb-2 block text-xs text-gray-400">Priority</label>
+                  <select
+                    id="task-priority"
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as "low" | "medium" | "high")}
+                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             <button
               disabled={saving}
               className="rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-black transition hover:bg-orange-400 disabled:opacity-50"
@@ -260,36 +335,71 @@ export default function WorkspacePage({
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#090b0a] p-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <button
-                      onClick={() => toggleItem(item)}
-                      aria-label="Toggle completion"
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
-                        item.completed
-                          ? "border-orange-500 bg-orange-500 text-black"
-                          : "border-white/20 text-gray-500"
-                      }`}
-                    >
-                      {item.completed ? "✓" : ""}
-                    </button>
-                    <div className="min-w-0">
-                      <p className={`break-words text-sm font-medium ${
-                        item.completed ? "text-gray-500 line-through" : "text-white"
-                      }`}>
-                        {item.title || "Untitled"}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {item.subject || "General"} · {item.status || (item.completed ? "Completed" : "Active")}
-                      </p>
+                  {editingId === item.id && type === "planner" ? (
+                    <div className="grid w-full gap-3 sm:grid-cols-2">
+                      <input
+                        aria-label="Edit task title"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm"
+                      />
+                      <select value={editSubject} onChange={(e) => setEditSubject(e.target.value)} aria-label="Edit task subject" className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm">
+                        {["General", "Mathematics", "Physics", "Chemistry", "Biology", "English", "ICT"].map((s) => <option key={s}>{s}</option>)}
+                      </select>
+                      <input aria-label="Edit due date" type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm" />
+                      <select value={editPriority} onChange={(e) => setEditPriority(e.target.value as "low" | "medium" | "high")} aria-label="Edit priority" className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm">
+                        <option value="low">Low priority</option>
+                        <option value="medium">Medium priority</option>
+                        <option value="high">High priority</option>
+                      </select>
+                      <div className="flex gap-2 sm:col-span-2">
+                        <button disabled={updating} onClick={() => saveEdit(item)} className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-black disabled:opacity-50">{updating ? "Saving..." : "Save changes"}</button>
+                        <button onClick={() => setEditingId(null)} className="rounded-lg border border-white/10 px-4 py-2 text-xs">Cancel</button>
+                      </div>
                     </div>
-                  </div>
-
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="text-xs text-red-400 hover:text-red-300"
-                  >
-                    Delete
-                  </button>
+                  ) : (
+                    <>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <button
+                          onClick={() => toggleItem(item)}
+                          aria-label={item.completed ? "Mark as incomplete" : "Mark as complete"}
+                          aria-pressed={Boolean(item.completed)}
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
+                            item.completed
+                              ? "border-orange-500 bg-orange-500 text-black"
+                              : "border-white/20 text-gray-500"
+                          }`}
+                        >
+                          {item.completed ? "✓" : ""}
+                        </button>
+                        <div className="min-w-0">
+                          <p className={`break-words text-sm font-medium ${
+                            item.completed ? "text-gray-500 line-through" : "text-white"
+                          }`}>
+                            {item.title || "Untitled"}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            {item.subject || "General"} · {item.status || (item.completed ? "Completed" : "Active")}
+                            {type === "planner" && item.dueDate ? ` · Due ${item.dueDate}` : ""}
+                          </p>
+                          {type === "planner" && (
+                            <span className="mt-2 inline-flex rounded-md border border-white/10 px-2 py-1 text-[10px] capitalize text-gray-400">
+                              {item.priority || "medium"} priority
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        {type === "planner" && <button onClick={() => startEditing(item)} className="text-xs text-orange-400 hover:text-orange-300">Edit</button>}
+                        <button
+                          onClick={() => removeItem(item.id)}
+                          className="text-xs text-red-400 hover:text-red-300"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </article>
               ))}
             </div>
@@ -443,80 +553,189 @@ export function TestsPage() {
 
 export function TimerPage() {
   const { user } = useAuth();
-  const [minutes, setMinutes] = useState(25);
-  const [seconds, setSeconds] = useState(0);
+  const [durationInput, setDurationInput] = useState("25");
+  const [durationMinutes, setDurationMinutes] = useState(25);
+  const [remainingSeconds, setRemainingSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
-  const [sessions, setSessions] = useState(0);
+  const [sessions, setSessions] = useState<Item[]>([]);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const completionHandled = useRef(false);
 
   useEffect(() => {
     if (!running) return;
 
     const timer = window.setInterval(() => {
-      setSeconds((old) => {
-        if (old > 0) return old - 1;
-        if (minutes > 0) {
-          setMinutes((m) => m - 1);
-          return 59;
-        }
-        setRunning(false);
-        return 0;
-      });
+      setRemainingSeconds((remaining) => Math.max(0, remaining - 1));
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [running, minutes]);
+  }, [running]);
 
   useEffect(() => {
-    if (minutes === 0 && seconds === 0 && sessions >= 0 && !running) {
-      // Timer completion is handled by the completion button below.
-    }
-  }, [minutes, seconds, sessions, running]);
-
-  async function finishSession() {
     if (!user) return;
+
+    const sessionsQuery = query(
+      collection(db, "users", user.uid, "studySessions"),
+      orderBy("createdAt", "desc")
+    );
+
+    return onSnapshot(
+      sessionsQuery,
+      (snapshot) => {
+        setSessions(snapshot.docs.map((entry) => ({
+          id: entry.id,
+          ...entry.data(),
+        })) as Item[]);
+      },
+      (snapshotError) => {
+        console.error(snapshotError);
+        setError("Could not load your saved focus sessions.");
+      }
+    );
+  }, [user]);
+
+  useEffect(() => {
+    if (!running || remainingSeconds !== 0 || completionHandled.current) return;
+
+    completionHandled.current = true;
+    setRunning(false);
     setSaving(true);
-    try {
-      await addDoc(collection(db, "users", user.uid, "studySessions"), {
-        title: "Focus session",
-        durationMinutes: 25,
-        createdAt: serverTimestamp(),
-      });
-      setSessions((x) => x + 1);
-      setMinutes(25);
-      setSeconds(0);
-      setRunning(false);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSaving(false);
+    setError("");
+    setNotice("");
+
+    async function saveCompletedSession() {
+      if (!user) {
+        setError("Sign in again to save this completed session.");
+        setSaving(false);
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "users", user.uid, "studySessions"), {
+          title: "Focus session",
+          durationMinutes,
+          completed: true,
+          createdAt: serverTimestamp(),
+        });
+        setNotice("Focus session completed and saved.");
+      } catch (saveError) {
+        console.error(saveError);
+        setError("The timer finished, but the session could not be saved.");
+      } finally {
+        setSaving(false);
+      }
+    }
+
+    void saveCompletedSession();
+  }, [durationMinutes, remainingSeconds, running, user]);
+
+  function updateDuration(value: string) {
+    setDurationInput(value);
+    const nextDuration = Number(value);
+    if (Number.isInteger(nextDuration) && nextDuration >= 1 && nextDuration <= 180) {
+      setDurationMinutes(nextDuration);
+      setRemainingSeconds(nextDuration * 60);
     }
   }
 
+  function toggleTimer() {
+    if (running) {
+      setRunning(false);
+      return;
+    }
+
+    const selectedDuration = Number(durationInput);
+    if (!Number.isInteger(selectedDuration) || selectedDuration < 1 || selectedDuration > 180) {
+      setError("Choose a focus duration between 1 and 180 minutes.");
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    if (remainingSeconds === 0) {
+      setDurationMinutes(selectedDuration);
+      setRemainingSeconds(selectedDuration * 60);
+      completionHandled.current = false;
+    }
+    setRunning(true);
+  }
+
+  function resetTimer() {
+    setRunning(false);
+    completionHandled.current = false;
+    setError("");
+    setNotice("");
+    const selectedDuration = Number(durationInput);
+    const resetDuration = Number.isInteger(selectedDuration) && selectedDuration >= 1 && selectedDuration <= 180
+      ? selectedDuration
+      : durationMinutes;
+    setDurationInput(String(resetDuration));
+    setDurationMinutes(resetDuration);
+    setRemainingSeconds(resetDuration * 60);
+  }
+
+  const progress = 1 - remainingSeconds / (durationMinutes * 60);
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+
   return (
     <StudentShell title="Focus Timer" subtitle="Focus on one task at a time.">
-      <section className="mx-auto max-w-2xl rounded-3xl border border-white/10 bg-[#111512] p-8 text-center sm:p-12">
-        <p className="text-xs font-semibold tracking-widest text-orange-400">POMODORO FOCUS</p>
-        <div className="mx-auto mt-8 flex h-64 w-64 items-center justify-center rounded-full border-[10px] border-orange-500/30 sm:h-72 sm:w-72">
-          <p className="text-6xl font-bold tabular-nums">
-            {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
-          </p>
-        </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button onClick={() => setRunning((x) => !x)} className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-black">
-            {running ? "Pause" : "Start"}
-          </button>
-          <button onClick={() => { setRunning(false); setMinutes(25); setSeconds(0); }} className="rounded-xl border border-white/15 px-6 py-3">
-            Reset
-          </button>
-          <button disabled={saving || running || (minutes === 25 && seconds === 0)} onClick={finishSession} className="rounded-xl border border-white/15 px-6 py-3 disabled:opacity-40">
-            {saving ? "Saving..." : "Save Session"}
-          </button>
-        </div>
-        <p className="mt-7 text-sm text-gray-500">
-          Sessions saved: {sessions} · Standard focus duration: 25 minutes
-        </p>
-      </section>
+      <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+        <section className="rounded-3xl border border-white/10 bg-[#111512] p-6 text-center sm:p-10">
+          <p className="text-xs font-semibold tracking-widest text-orange-400">POMODORO FOCUS</p>
+          <div
+            className="mx-auto mt-8 flex h-64 w-64 items-center justify-center rounded-full p-[10px] sm:h-72 sm:w-72"
+            style={{ background: `conic-gradient(var(--accent) ${progress * 100}%, var(--border) ${progress * 100}%)` }}
+            role="timer"
+            aria-live="off"
+          >
+            <div className="flex h-full w-full items-center justify-center rounded-full bg-[#111512]">
+              <p className="text-6xl font-bold tabular-nums">
+                {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
+              </p>
+            </div>
+          </div>
+          <div className="mx-auto mt-7 max-w-xs text-left">
+            <label htmlFor="focus-duration" className="mb-2 block text-xs text-gray-400">Focus duration (minutes)</label>
+            <input id="focus-duration" type="number" min={1} max={180} value={durationInput} disabled={running} onChange={(e) => updateDuration(e.target.value)} className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-4 py-3 text-sm disabled:opacity-60" />
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button onClick={toggleTimer} disabled={saving} className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-black disabled:opacity-50">
+              {running ? "Pause" : "Start focus"}
+            </button>
+            <button onClick={resetTimer} disabled={saving} className="rounded-xl border border-white/15 px-6 py-3 disabled:opacity-50">
+              Reset
+            </button>
+          </div>
+          {error && <p role="alert" className="mt-5 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+          {notice && <p role="status" className="mt-5 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{notice}</p>}
+          {saving && <p role="status" className="mt-5 text-sm text-gray-400">Saving completed session…</p>}
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-[#111512] p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">Session history</h2>
+              <p className="mt-1 text-xs text-gray-500">{sessions.length} saved sessions</p>
+            </div>
+            <span className="rounded-lg border border-white/10 px-2.5 py-1 text-xs text-gray-400">{durationMinutes} min focus</span>
+          </div>
+          {sessions.length === 0 ? (
+            <p className="py-12 text-center text-sm text-gray-500">Completed sessions will appear here.</p>
+          ) : (
+            <ul className="mt-5 space-y-2">
+              {sessions.slice(0, 6).map((session) => (
+                <li key={session.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3">
+                  <span className="min-w-0 truncate text-sm">{session.title || "Focus session"}</span>
+                  <span className="shrink-0 text-xs text-gray-500">{Number(session.durationMinutes) || "—"} min</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </StudentShell>
   );
 }
