@@ -7,13 +7,16 @@
   --surface: #242526;
   --surface-elevated: #303133;
   --surface-secondary: #303133;
-  --accent: #4599ff;
-  --accent-hover: #6babff;
-  --accent-soft: rgb(69 153 255 / 12%);
+  --accent: #77b8ff;
+  --accent-bg: #1d5d9c;
+  --accent-bg-hover: #286fae;
+  --accent-soft: rgb(119 184 255 / 12%);
   --muted: #b0b3b8;
   --border: #3a3b3c;
-  --focus-ring: #4599ff;
-  --selection: rgb(69 153 255 / 35%);
+  --focus-ring: #77b8ff;
+  --selection: rgb(119 184 255 / 35%);
+  --danger: #ff9a9a;
+  --success: #70d7a2;
 }
 
 :root[data-theme="light"] {
@@ -23,19 +26,22 @@
   --surface: #ffffff;
   --surface-elevated: #f7f8fa;
   --surface-secondary: #f7f8fa;
-  --accent: #1877f2;
-  --accent-hover: #166fe5;
-  --accent-soft: rgb(24 119 242 / 10%);
-  --muted: #65676b;
-  --border: #dadde1;
-  --focus-ring: #1877f2;
-  --selection: rgb(24 119 242 / 22%);
+  --accent: #155d9f;
+  --accent-bg: #176fe5;
+  --accent-bg-hover: #155fc7;
+  --accent-soft: rgb(23 111 229 / 10%);
+  --muted: #5f6368;
+  --border: #d0d5dd;
+  --focus-ring: #155d9f;
+  --selection: rgb(23 111 229 / 22%);
+  --danger: #b42318;
+  --success: #147d45;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-noto-sans-bengali), sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -46,7 +52,8 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), var(--font-noto-sans-bengali), Arial, Helvetica, sans-serif;
+  font-size: 16px;
 }
 
 html,
@@ -106,7 +113,7 @@ body,
 
 :root [class~="bg-orange-500"],
 :root [class~="bg-orange-400"] {
-  background-color: var(--accent) !important;
+  background-color: var(--accent-bg) !important;
 }
 
 :root [class*="bg-orange-"][class~="text-black"] {
@@ -130,10 +137,56 @@ body,
   border-color: color-mix(in srgb, var(--accent) 25%, transparent) !important;
 }
 
+:root [class*="hover:bg-orange-"]:hover {
+  background-color: var(--accent-bg-hover) !important;
+}
+
+:root [class*="text-red-"] {
+  color: var(--danger) !important;
+}
+
+:root [class*="text-green-"],
+:root [class*="text-emerald-"] {
+  color: var(--success) !important;
+}
+
+[class*="text-[9px]"],
+[class*="text-[10px]"],
+[class*="text-[11px]"] {
+  font-size: 0.75rem !important;
+}
+
 input,
 select,
 textarea {
   color: var(--foreground);
+}
+
+button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: 44px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
 }
 
 input::placeholder,

@@ -9,16 +9,22 @@ import RequireAuth from "@/components/auth/RequireAuth";
 import { useAuth } from "@/context/AuthContext";
 import { auth } from "@/lib/firebase";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import BilingualText from "@/components/ui/BilingualText";
+
+type BilingualLabel = {
+  bn: string;
+  en: string;
+};
 
 const navigation = [
-  { label: "Overview", href: "/student/dashboard", icon: "01" },
-  { label: "My Bookings", href: "/student/bookings", icon: "02" },
-  { label: "Study Planner", href: "/student/planner", icon: "03" },
-  { label: "Focus Timer", href: "/student/timer", icon: "04" },
-  { label: "My Courses", href: "/student/courses", icon: "05" },
-  { label: "Mock Tests", href: "/student/tests", icon: "06" },
-  { label: "Analytics", href: "/student/analytics", icon: "07" },
-  { label: "My Profile", href: "/student/profile", icon: "08" },
+  { bn: "সারসংক্ষেপ", en: "Overview", href: "/student/dashboard", icon: "01" },
+  { bn: "আমার বুকিং", en: "My bookings", href: "/student/bookings", icon: "02" },
+  { bn: "পরিকল্পনা", en: "Planner", href: "/student/planner", icon: "03" },
+  { bn: "মনোযোগ টাইমার", en: "Focus timer", href: "/student/timer", icon: "04" },
+  { bn: "আমার কোর্স", en: "My courses", href: "/student/courses", icon: "05" },
+  { bn: "অনুশীলনী পরীক্ষা", en: "Mock tests", href: "/student/tests", icon: "06" },
+  { bn: "অগ্রগতি", en: "Analytics", href: "/student/analytics", icon: "07" },
+  { bn: "আমার প্রোফাইল", en: "My profile", href: "/student/profile", icon: "08" },
 ];
 
 function StudentShellContent({
@@ -26,8 +32,8 @@ function StudentShellContent({
   subtitle,
   children,
 }: {
-  title: string;
-  subtitle?: string;
+  title: BilingualLabel;
+  subtitle?: BilingualLabel;
   children: React.ReactNode;
 }) {
   const { user } = useAuth();
@@ -55,8 +61,8 @@ function StudentShellContent({
             Career<span className="text-orange-500">Cabin.</span>
           </Link>
 
-          <p className="mb-4 mt-12 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500">
-            Workspace
+          <p className="mb-4 mt-12 text-sm font-semibold uppercase tracking-[0.16em] text-gray-500">
+            <BilingualText bn="কাজের জায়গা" en="Workspace" />
           </p>
 
           <nav className="space-y-2">
@@ -75,37 +81,48 @@ function StudentShellContent({
                   }`}
                 >
                   <span className="text-lg">{item.icon}</span>
-                  {item.label}
+                  <BilingualText bn={item.bn} en={item.en} />
                 </Link>
               );
             })}
           </nav>
 
           <div className="mt-auto rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5">
-            <p className="text-sm font-semibold">Stay Consistent.</p>
-            <p className="mt-2 text-xs leading-6 text-gray-400">
-              Every focused hour takes you closer to your goals.
+            <p className="text-sm font-semibold">
+              <BilingualText bn="নিয়মিত থাকো" en="Stay consistent" />
+            </p>
+            <p className="mt-2 text-sm leading-6 text-gray-400">
+              <BilingualText
+                bn="মনোযোগ দিয়ে কাটানো প্রতিটি ঘণ্টা তোমাকে লক্ষ্যের কাছে নেয়।"
+                en="Every focused hour brings you closer to your goals."
+              />
             </p>
             <Link
               href="/student/planner"
-              className="mt-4 block text-xs font-semibold text-orange-400"
+              className="mt-4 block text-sm font-semibold text-orange-400"
             >
-              View Study Plan →
+              <BilingualText bn="পরিকল্পনা দেখো →" en="View your plan" />
             </Link>
           </div>
 
-          <Link href="/" className="mt-6 text-xs text-gray-500 hover:text-white">
-            ← Back to website
+          <Link href="/" className="mt-6 text-sm text-gray-500 hover:text-white">
+            <BilingualText bn="← ওয়েবসাইটে ফিরে যাও" en="Back to website" />
           </Link>
         </aside>
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#090b0a]/90 px-5 py-4 backdrop-blur-xl sm:px-8">
             <div>
-              <p className="text-xs text-gray-500">Member Workspace</p>
-              <h1 className="mt-1 text-lg font-semibold">{title}</h1>
+              <p className="text-sm text-gray-500">
+                <BilingualText bn="সদস্যের কাজের জায়গা" en="Member workspace" />
+              </p>
+              <h1 className="mt-1 text-lg font-semibold">
+                <BilingualText bn={title.bn} en={title.en} englishClassName="text-xs" />
+              </h1>
               {subtitle && (
-                <p className="mt-1 text-xs text-gray-500">{subtitle}</p>
+                <p className="mt-1 text-sm text-gray-500">
+                  <BilingualText bn={subtitle.bn} en={subtitle.en} />
+                </p>
               )}
             </div>
 
@@ -157,7 +174,8 @@ function StudentShellContent({
                           : "text-gray-300 hover:bg-white/5"
                       }`}
                     >
-                      {item.icon} &nbsp; {item.label}
+                      <span className="mr-2 text-xs">{item.icon}</span>
+                      <BilingualText bn={item.bn} en={item.en} />
                     </Link>
                   );
                 })}
@@ -172,7 +190,7 @@ function StudentShellContent({
                 onClick={() => void handleMobileSignOut()}
                 className="mt-3 min-h-11 w-full rounded-lg border border-red-500/30 px-4 py-3 text-left text-sm font-medium text-red-400 hover:bg-red-500/10"
               >
-                Sign out
+                <BilingualText bn="সাইন আউট" en="Sign out" className="text-left" />
               </button>
             </nav>
           )}
@@ -187,8 +205,8 @@ function StudentShellContent({
 }
 
 export default function StudentShell(props: {
-  title: string;
-  subtitle?: string;
+  title: BilingualLabel;
+  subtitle?: BilingualLabel;
   children: React.ReactNode;
 }) {
   return (

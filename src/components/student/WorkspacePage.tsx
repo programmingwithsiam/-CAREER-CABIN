@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   addDoc,
   collection,
@@ -20,6 +20,7 @@ import { auth, db } from "@/lib/firebase";
 import PurposePicker from "@/components/onboarding/PurposePicker";
 import StudentShell from "@/components/student/StudentShell";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import BilingualText from "@/components/ui/BilingualText";
 import {
   ensureUserProfile,
   getUserPurposes,
@@ -40,34 +41,250 @@ type Item = {
   [key: string]: unknown;
 };
 
+type BilingualCopy = {
+  bn: string;
+  en: string;
+};
+
+type SubjectOption = BilingualCopy & {
+  value: string;
+};
+
+const OTHER_SUBJECT = "__other__";
+
+const subjectsByPurpose: Record<MemberPurpose, SubjectOption[]> = {
+  academic: [
+    { value: "Bangla", bn: "বাংলা", en: "Bangla" },
+    { value: "English", bn: "ইংরেজি", en: "English" },
+    { value: "Mathematics", bn: "গণিত", en: "Mathematics" },
+    { value: "Physics", bn: "পদার্থবিজ্ঞান", en: "Physics" },
+    { value: "Chemistry", bn: "রসায়ন", en: "Chemistry" },
+    { value: "Biology", bn: "জীববিজ্ঞান", en: "Biology" },
+    { value: "ICT", bn: "তথ্য ও যোগাযোগ প্রযুক্তি", en: "ICT" },
+  ],
+  "job-prep": [
+    { value: "Bangla", bn: "বাংলা", en: "Bangla" },
+    { value: "English", bn: "ইংরেজি", en: "English" },
+    { value: "Mathematics", bn: "গণিত", en: "Mathematics" },
+    { value: "General Knowledge", bn: "সাধারণ জ্ঞান", en: "General knowledge" },
+    { value: "Bangladesh Affairs", bn: "বাংলাদেশ বিষয়াবলি", en: "Bangladesh affairs" },
+    { value: "International Affairs", bn: "আন্তর্জাতিক বিষয়াবলি", en: "International affairs" },
+    { value: "Mental Ability", bn: "মানসিক দক্ষতা", en: "Mental ability" },
+  ],
+  "skill-learning": [
+    { value: "Programming", bn: "প্রোগ্রামিং", en: "Programming" },
+    { value: "Language", bn: "ভাষা", en: "Language" },
+    { value: "Design", bn: "ডিজাইন", en: "Design" },
+    { value: "Business", bn: "ব্যবসা", en: "Business" },
+  ],
+  reading: [
+    { value: "Story / Novel", bn: "গল্প / উপন্যাস", en: "Stories / novels" },
+    { value: "Other books", bn: "অন্যান্য বই", en: "Other books" },
+    { value: "Essay", bn: "প্রবন্ধ", en: "Essays" },
+  ],
+  "own-work": [
+    { value: "Project", bn: "প্রজেক্ট", en: "Project" },
+    { value: "Client work", bn: "ক্লায়েন্টের কাজ", en: "Client work" },
+    { value: "Admin", bn: "প্রশাসনিক কাজ", en: "Admin" },
+  ],
+  other: [],
+};
+
+const generalSubjects: SubjectOption[] = [
+  { value: "General", bn: "সাধারণ", en: "General" },
+  { value: "Reading", bn: "পড়া", en: "Reading" },
+  { value: "Learning", bn: "শেখা", en: "Learning" },
+  { value: "Work", bn: "কাজ", en: "Work" },
+];
+
+const priorityOptions: SubjectOption[] = [
+  { value: "low", bn: "কম", en: "Low" },
+  { value: "medium", bn: "মাঝারি", en: "Medium" },
+  { value: "high", bn: "বেশি", en: "High" },
+];
+
+function getPlannerSubjectOptions(purposes: MemberPurpose[]): SubjectOption[] {
+  const purposeSubjects = purposes.flatMap((purpose) => subjectsByPurpose[purpose]);
+  const options = purposeSubjects.length > 0 ? purposeSubjects : generalSubjects;
+  const uniqueOptions = Array.from(
+    new Map(options.map((option) => [option.value, option])).values()
+  );
+  return [
+    ...uniqueOptions,
+    { value: OTHER_SUBJECT, bn: "অন্য (নিজে লেখো)", en: "Other (write your own)" },
+  ];
+}
+
+function SubjectSelect({
+  value,
+  onChange,
+  options,
+  id,
+  label,
+  allowCustom = true,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: SubjectOption[];
+  id: string;
+  label: BilingualCopy;
+  allowCustom?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const labelId = useId();
+  const selectedOption = options.find((option) => option.value === value);
+  const isCustom = allowCustom && (!selectedOption || value === OTHER_SUBJECT);
+  const currentLabel = isCustom
+    ? {
+        bn: value && value !== OTHER_SUBJECT ? value : "অন্য (নিজে লেখো)",
+        en: value && value !== OTHER_SUBJECT ? "Custom category" : "Other (write your own)",
+      }
+    : selectedOption ?? options[0];
+
+  function focusOption(index: number) {
+    const boundedIndex = Math.max(0, Math.min(index, options.length - 1));
+    optionRefs.current[boundedIndex]?.focus();
+  }
+
+  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setOpen(true);
+      requestAnimationFrame(() => focusOption(0));
+    }
+  }
+
+  function handleOptionKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusOption((index + 1) % options.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusOption((index - 1 + options.length) % options.length);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusOption(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusOption(options.length - 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <p id={labelId} className="block text-sm font-medium">
+        <BilingualText bn={label.bn} en={label.en} />
+      </p>
+      <div className="relative">
+        <button
+          id={id}
+          ref={triggerRef}
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? `${id}-options` : undefined}
+          aria-labelledby={labelId}
+          onClick={() => setOpen((currentlyOpen) => !currentlyOpen)}
+          onKeyDown={handleTriggerKeyDown}
+          className="flex min-h-12 w-full items-center justify-between rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-left outline-none focus:border-orange-500"
+        >
+          <BilingualText
+            bn={currentLabel.bn}
+            en={currentLabel.en}
+            englishClassName="text-xs"
+          />
+          <span aria-hidden="true" className="ml-3 text-orange-400">⌄</span>
+        </button>
+        {open && (
+          <div
+            id={`${id}-options`}
+            role="listbox"
+            aria-labelledby={labelId}
+            className="absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-xl"
+          >
+            {options.map((option, index) => (
+              <button
+                key={option.value}
+                ref={(element) => {
+                  optionRefs.current[index] = element;
+                }}
+                type="button"
+                role="option"
+                aria-selected={value === option.value}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                onKeyDown={(event) => handleOptionKeyDown(event, index)}
+                className={`flex min-h-12 w-full items-center rounded-lg px-3 py-2 text-left hover:bg-orange-500/10 focus:bg-orange-500/10 focus:outline-none ${
+                  value === option.value ? "text-orange-400" : ""
+                }`}
+              >
+                <BilingualText bn={option.bn} en={option.en} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {allowCustom && isCustom && (
+        <label className="block text-sm">
+          <BilingualText
+            bn="নিজের বিষয় বা বিভাগ লিখো"
+            en="Write your own subject or category"
+            className="mb-2"
+          />
+          <input
+            value={value === OTHER_SUBJECT ? "" : value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder="যেমন: ব্যক্তিগত প্রজেক্ট"
+            className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 outline-none focus:border-orange-500"
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
 const configs = {
   planner: {
-    title: "Study Planner",
-    subtitle: "Organize your study schedule and daily goals.",
+    title: { bn: "পরিকল্পনা", en: "Planner" },
+    subtitle: { bn: "তোমার কাজ ও দৈনিক লক্ষ্য গুছিয়ে নাও।", en: "Organize your work and daily goals." },
     collection: "tasks",
-    placeholder: "What do you need to study?",
-    button: "Add Task",
+    placeholder: "কাজটির নাম লিখো",
+    button: { bn: "কাজ যোগ করো", en: "Add task" },
   },
   bookings: {
-    title: "My Bookings",
-    subtitle: "Manage your study-space booking requests.",
+    title: { bn: "আমার বুকিং", en: "My bookings" },
+    subtitle: { bn: "পড়ার জায়গার বুকিং অনুরোধ দেখো।", en: "Manage your study-space booking requests." },
     collection: "bookings",
-    placeholder: "Booking date or seat request",
-    button: "Request Booking",
+    placeholder: "বুকিং তারিখ বা আসনের অনুরোধ",
+    button: { bn: "বুকিং অনুরোধ করো", en: "Request booking" },
   },
   courses: {
-    title: "My Courses",
-    subtitle: "Keep track of your learning.",
+    title: { bn: "আমার কোর্স", en: "My courses" },
+    subtitle: { bn: "শেখার অগ্রগতি ধরে রাখো।", en: "Keep track of your learning." },
     collection: "courseProgress",
-    placeholder: "Enter course name",
-    button: "Add Course",
+    placeholder: "কোর্সের নাম লিখো",
+    button: { bn: "কোর্স যোগ করো", en: "Add course" },
   },
   analytics: {
-    title: "Analytics",
-    subtitle: "Your personal study activity.",
+    title: { bn: "অগ্রগতি", en: "Analytics" },
+    subtitle: { bn: "তোমার পড়া ও কাজের অগ্রগতি।", en: "Your personal activity." },
     collection: "studySessions",
-    placeholder: "What did you study?",
-    button: "Log Study Session",
+    placeholder: "কী নিয়ে কাজ বা পড়া করেছ?",
+    button: { bn: "সেশন যোগ করো", en: "Log a session" },
   },
 } as const;
 
@@ -84,6 +301,7 @@ export default function WorkspacePage({
   const [items, setItems] = useState<Item[]>([]);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("General");
+  const [purposes, setPurposes] = useState<MemberPurpose[]>([]);
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
   const [bookingDate, setBookingDate] = useState("");
@@ -100,6 +318,29 @@ export default function WorkspacePage({
   const [saving, setSaving] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
+  const taskTitleRef = useRef<HTMLInputElement>(null);
+  const plannerSubjectOptions = getPlannerSubjectOptions(purposes);
+  const activeSubject = subject === "General" &&
+    !plannerSubjectOptions.some((option) => option.value === subject)
+    ? plannerSubjectOptions[0]?.value ?? subject
+    : subject;
+
+  useEffect(() => {
+    if (!user || type !== "planner") return;
+    let active = true;
+    getUserPurposes(user)
+      .then((savedPurposes) => {
+        if (active) setPurposes(savedPurposes ?? []);
+      })
+      .catch((cause: unknown) => {
+        console.error("Could not load planner purposes:", cause);
+        if (active) setError("Could not load your preferences. Please try again.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [type, user]);
 
   useEffect(() => {
     if (!user) {
@@ -165,6 +406,16 @@ export default function WorkspacePage({
     e.preventDefault();
 
     if (!user || !title.trim()) return;
+    const savedSubject =
+      type === "planner"
+        ? activeSubject === OTHER_SUBJECT
+          ? ""
+          : activeSubject
+        : subject;
+    if (type === "planner" && !savedSubject.trim()) {
+      setError("নিজের বিষয়টি লিখো।");
+      return;
+    }
     if (
       type === "bookings" &&
       (!bookingDate ||
@@ -183,7 +434,7 @@ export default function WorkspacePage({
         collection(db, "users", user.uid, config.collection),
         {
           title: title.trim(),
-          subject,
+          subject: savedSubject,
           completed: false,
           status: type === "bookings" ? "pending" : "active",
           ...(type === "planner" ? { dueDate: dueDate || null, priority } : {}),
@@ -194,6 +445,7 @@ export default function WorkspacePage({
       );
 
       setTitle("");
+      setSubject(plannerSubjectOptions.find((option) => option.value !== OTHER_SUBJECT)?.value ?? "General");
       setDueDate("");
       setPriority("medium");
       setBookingDate("");
@@ -240,7 +492,13 @@ export default function WorkspacePage({
   function startEditing(item: Item) {
     setEditingId(item.id);
     setEditTitle(item.title || "");
-    setEditSubject(item.subject || "General");
+    const savedSubject = item.subject || "General";
+    setEditSubject(
+      savedSubject === "General" &&
+        !plannerSubjectOptions.some((option) => option.value === savedSubject)
+        ? plannerSubjectOptions[0]?.value ?? savedSubject
+        : savedSubject
+    );
     setEditDueDate(item.dueDate || "");
     setEditPriority(item.priority || "medium");
     setError("");
@@ -248,7 +506,11 @@ export default function WorkspacePage({
 
   async function saveEdit(item: Item) {
     if (!user || !editTitle.trim()) {
-      setError("Enter a task title before saving.");
+      setError("কাজের নাম লিখে সংরক্ষণ করো।");
+      return;
+    }
+    if (type === "planner" && (!editSubject.trim() || editSubject === OTHER_SUBJECT)) {
+      setError("নিজের বিষয়টি লিখো।");
       return;
     }
 
@@ -257,7 +519,7 @@ export default function WorkspacePage({
     try {
       await updateDoc(doc(db, "users", user.uid, config.collection, item.id), {
         title: editTitle.trim(),
-        subject: editSubject,
+        subject: editSubject.trim(),
         dueDate: editDueDate || null,
         priority: editPriority,
         updatedAt: serverTimestamp(),
@@ -276,35 +538,45 @@ export default function WorkspacePage({
       <div className="space-y-7">
 
         <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#21180f] to-[#111412] p-7 sm:p-9">
-          <p className="text-xs font-semibold tracking-[0.2em] text-orange-400">
-            CAREER CABIN WORKSPACE
+          <p className="text-sm font-semibold tracking-[0.16em] text-orange-400">
+            <BilingualText bn="ক্যারিয়ার কেবিন" en="Career Cabin workspace" />
           </p>
           <h2 className="mt-4 text-3xl font-semibold">
-            {config.title}
+            <BilingualText bn={config.title.bn} en={config.title.en} />
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-7 text-gray-400">
-            Build consistent habits, organize your work and keep moving
-            towards your academic goals.
+          <p className="mt-3 max-w-xl text-base leading-7 text-gray-400">
+            <BilingualText
+              bn="নিজের কাজ গুছিয়ে নাও, নিয়মিত মনোযোগ দাও এবং নিজের লক্ষ্যে এগিয়ে চলো।"
+              en="Organize your work, focus regularly, and move toward your goals."
+              englishClassName="text-sm"
+            />
           </p>
         </section>
 
         <section className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Stat label="Total Items" value={items.length} />
+          <Stat label={{ bn: "মোট কাজ", en: "Total items" }} value={items.length} />
           <Stat
-            label="Completed"
+            label={{ bn: "সম্পন্ন", en: "Completed" }}
             value={items.filter((x) => x.completed).length}
           />
           <Stat
-            label="Remaining"
+            label={{ bn: "বাকি", en: "Remaining" }}
             value={items.filter((x) => !x.completed).length}
           />
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-[#111512] p-5 sm:p-7">
-          <h3 className="text-lg font-semibold">Add New Item</h3>
+          <h3 className="text-lg font-semibold">
+            <BilingualText bn="নতুন কাজ যোগ করো" en="Add a new item" />
+          </h3>
 
           <form onSubmit={addItem} className="mt-5 space-y-4">
+            <label htmlFor="workspace-item-title" className="block text-sm font-medium">
+              <BilingualText bn="কাজের নাম" en="Task or item" />
+            </label>
             <input
+              id="workspace-item-title"
+              ref={taskTitleRef}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={config.placeholder}
@@ -312,7 +584,17 @@ export default function WorkspacePage({
               className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none transition focus:border-orange-500"
             />
 
-            {type !== "bookings" && (
+            {type === "planner" && (
+              <SubjectSelect
+                id="planner-subject"
+                value={activeSubject}
+                onChange={setSubject}
+                options={plannerSubjectOptions}
+                label={{ bn: "বিষয় / বিভাগ", en: "Subject / category" }}
+              />
+            )}
+
+            {type !== "bookings" && type !== "planner" && (
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
@@ -327,7 +609,9 @@ export default function WorkspacePage({
             {type === "bookings" && (
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="booking-date" className="mb-2 block text-xs text-gray-400">Requested date</label>
+                  <label htmlFor="booking-date" className="mb-2 block text-sm text-gray-400">
+                    <BilingualText bn="পছন্দের তারিখ" en="Requested date" />
+                  </label>
                   <input
                     id="booking-date"
                     type="date"
@@ -338,7 +622,9 @@ export default function WorkspacePage({
                   />
                 </div>
                 <div>
-                  <label htmlFor="booking-time-slot" className="mb-2 block text-xs text-gray-400">Time range (24-hour HH:MM-HH:MM)</label>
+                  <label htmlFor="booking-time-slot" className="mb-2 block text-sm text-gray-400">
+                    <BilingualText bn="সময় (২৪ ঘণ্টা)" en="Time range (24-hour)" />
+                  </label>
                   <input
                     id="booking-time-slot"
                     type="text"
@@ -352,7 +638,9 @@ export default function WorkspacePage({
                   />
                 </div>
                 <div>
-                  <label htmlFor="booking-seat" className="mb-2 block text-xs text-gray-400">Seat</label>
+                  <label htmlFor="booking-seat" className="mb-2 block text-sm text-gray-400">
+                    <BilingualText bn="আসন" en="Seat" />
+                  </label>
                   <select
                     id="booking-seat"
                     required
@@ -379,7 +667,9 @@ export default function WorkspacePage({
             {type === "planner" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="task-due-date" className="mb-2 block text-xs text-gray-400">Due date</label>
+                  <label htmlFor="task-due-date" className="mb-2 block text-sm text-gray-400">
+                    <BilingualText bn="শেষ তারিখ" en="Due date" />
+                  </label>
                   <input
                     id="task-due-date"
                     type="date"
@@ -388,19 +678,14 @@ export default function WorkspacePage({
                     className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
                   />
                 </div>
-                <div>
-                  <label htmlFor="task-priority" className="mb-2 block text-xs text-gray-400">Priority</label>
-                  <select
-                    id="task-priority"
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value as "low" | "medium" | "high")}
-                    className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-sm outline-none focus:border-orange-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
+                <SubjectSelect
+                  id="task-priority"
+                  value={priority}
+                  onChange={(value) => setPriority(value as "low" | "medium" | "high")}
+                  options={priorityOptions}
+                  label={{ bn: "অগ্রাধিকার", en: "Priority" }}
+                  allowCustom={false}
+                />
               </div>
             )}
 
@@ -408,7 +693,11 @@ export default function WorkspacePage({
               disabled={saving}
               className="rounded-xl bg-orange-500 px-6 py-3 text-sm font-semibold text-black transition hover:bg-orange-400 disabled:opacity-50"
             >
-              {saving ? "Saving..." : config.button}
+              <BilingualText
+                bn={saving ? "সংরক্ষণ হচ্ছে..." : config.button.bn}
+                en={saving ? "Saving..." : config.button.en}
+                englishClassName="text-white/75"
+              />
             </button>
           </form>
 
@@ -421,23 +710,42 @@ export default function WorkspacePage({
 
         <section className="rounded-2xl border border-white/10 bg-[#111512] p-5 sm:p-7">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Your Activity</h3>
-            <span className="text-xs text-gray-500">
-              {items.length} items
+            <h3 className="text-lg font-semibold">
+              <BilingualText bn="তোমার কাজ" en="Your activity" />
+            </h3>
+            <span className="text-sm text-gray-500">
+              <BilingualText bn={`${items.length}টি`} en={`${items.length} items`} />
             </span>
           </div>
 
           {loading ? (
-            <p className="py-10 text-center text-sm text-gray-500">
-              Loading your data...
+            <p className="py-10 text-center text-base text-gray-500">
+              <BilingualText bn="তথ্য লোড হচ্ছে..." en="Loading your data..." />
             </p>
           ) : items.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-3xl">📚</p>
-              <p className="mt-3 font-medium">Nothing here yet</p>
-              <p className="mt-2 text-sm text-gray-500">
-                Add your first item using the form above.
+              <p className="mt-3 font-medium">
+                <BilingualText bn="এখনো কিছু যোগ করা হয়নি" en="Nothing here yet" />
               </p>
+              <p className="mt-2 text-base text-gray-500">
+                <BilingualText
+                  bn="প্রথম কাজটি যোগ করে শুরু করো।"
+                  en="Add your first item to get started."
+                />
+              </p>
+              {type === "planner" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    taskTitleRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    taskTitleRef.current?.focus();
+                  }}
+                  className="mt-5 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-black"
+                >
+                  <BilingualText bn="প্রথম কাজ যোগ করো" en="Add your first task" />
+                </button>
+              )}
             </div>
           ) : (
             <div className="mt-5 space-y-3">
@@ -454,18 +762,29 @@ export default function WorkspacePage({
                         onChange={(e) => setEditTitle(e.target.value)}
                         className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm"
                       />
-                      <select value={editSubject} onChange={(e) => setEditSubject(e.target.value)} aria-label="Edit task subject" className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm">
-                        {["General", "Mathematics", "Physics", "Chemistry", "Biology", "English", "ICT"].map((s) => <option key={s}>{s}</option>)}
-                      </select>
+                      <SubjectSelect
+                        id={`edit-subject-${item.id}`}
+                        value={editSubject}
+                        onChange={setEditSubject}
+                        options={plannerSubjectOptions}
+                        label={{ bn: "বিষয় / বিভাগ", en: "Subject / category" }}
+                      />
                       <input aria-label="Edit due date" type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm" />
-                      <select value={editPriority} onChange={(e) => setEditPriority(e.target.value as "low" | "medium" | "high")} aria-label="Edit priority" className="rounded-lg border border-white/10 bg-[#111512] px-3 py-2 text-sm">
-                        <option value="low">Low priority</option>
-                        <option value="medium">Medium priority</option>
-                        <option value="high">High priority</option>
-                      </select>
+                      <SubjectSelect
+                        id={`edit-priority-${item.id}`}
+                        value={editPriority}
+                        onChange={(value) => setEditPriority(value as "low" | "medium" | "high")}
+                        options={priorityOptions}
+                        label={{ bn: "অগ্রাধিকার", en: "Priority" }}
+                        allowCustom={false}
+                      />
                       <div className="flex gap-2 sm:col-span-2">
-                        <button disabled={updating} onClick={() => saveEdit(item)} className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-black disabled:opacity-50">{updating ? "Saving..." : "Save changes"}</button>
-                        <button onClick={() => setEditingId(null)} className="rounded-lg border border-white/10 px-4 py-2 text-xs">Cancel</button>
+                        <button disabled={updating} onClick={() => saveEdit(item)} className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-black disabled:opacity-50">
+                          <BilingualText bn={updating ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ"} en={updating ? "Saving..." : "Save changes"} />
+                        </button>
+                        <button onClick={() => setEditingId(null)} className="rounded-lg border border-white/10 px-4 py-2 text-sm">
+                          <BilingualText bn="বাতিল" en="Cancel" />
+                        </button>
                       </div>
                     </div>
                   ) : (
@@ -490,7 +809,7 @@ export default function WorkspacePage({
                             {item.title || "Untitled"}
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
-                            {item.subject || "General"} · {item.status || (item.completed ? "Completed" : "Active")}
+                            {item.subject || "General"} · {item.status || (item.completed ? "সম্পন্ন" : "চলমান")}
                             {type === "planner" && item.dueDate ? ` · Due ${item.dueDate}` : ""}
                           </p>
                           {type === "planner" && (
@@ -501,12 +820,14 @@ export default function WorkspacePage({
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
-                        {type === "planner" && <button onClick={() => startEditing(item)} className="text-xs text-orange-400 hover:text-orange-300">Edit</button>}
+                        {type === "planner" && <button onClick={() => startEditing(item)} className="text-sm text-orange-400 hover:text-orange-300">
+                          <BilingualText bn="সম্পাদনা" en="Edit" />
+                        </button>}
                         <button
                           onClick={() => removeItem(item.id)}
-                          className="text-xs text-red-400 hover:text-red-300"
+                          className="text-sm text-red-400 hover:text-red-300"
                         >
-                          Delete
+                          <BilingualText bn="মুছুন" en="Delete" />
                         </button>
                       </div>
                     </>
@@ -521,10 +842,12 @@ export default function WorkspacePage({
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value }: { label: BilingualCopy; value: number }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-[#111512] p-5">
-      <p className="text-xs text-gray-500">{label}</p>
+      <p className="text-sm text-gray-500">
+        <BilingualText bn={label.bn} en={label.en} />
+      </p>
       <p className="mt-3 text-3xl font-semibold">{value}</p>
     </div>
   );
@@ -539,28 +862,59 @@ export function TestsPage() {
 
   const questions = [
     {
-      q: "What is the derivative of x²?",
-      options: ["x", "2x", "x²", "2"],
+      q: { bn: "x²-এর অন্তরক কত?", en: "What is the derivative of x²?" },
+      options: [
+        { bn: "x", en: "x" },
+        { bn: "2x", en: "2x" },
+        { bn: "x²", en: "x²" },
+        { bn: "2", en: "2" },
+      ],
       answer: 1,
     },
     {
-      q: "What is the SI unit of force?",
-      options: ["Joule", "Watt", "Newton", "Pascal"],
+      q: { bn: "বলের SI একক কী?", en: "What is the SI unit of force?" },
+      options: [
+        { bn: "জুল", en: "Joule" },
+        { bn: "ওয়াট", en: "Watt" },
+        { bn: "নিউটন", en: "Newton" },
+        { bn: "প্যাসকেল", en: "Pascal" },
+      ],
       answer: 2,
     },
     {
-      q: "Which gas do plants absorb during photosynthesis?",
-      options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+      q: {
+        bn: "সালোকসংশ্লেষণের সময় উদ্ভিদ কোন গ্যাস গ্রহণ করে?",
+        en: "Which gas do plants absorb during photosynthesis?",
+      },
+      options: [
+        { bn: "অক্সিজেন", en: "Oxygen" },
+        { bn: "নাইট্রোজেন", en: "Nitrogen" },
+        { bn: "কার্বন ডাই-অক্সাইড", en: "Carbon dioxide" },
+        { bn: "হাইড্রোজেন", en: "Hydrogen" },
+      ],
       answer: 2,
     },
     {
-      q: "What is the chemical symbol of Sodium?",
-      options: ["S", "Na", "So", "N"],
+      q: { bn: "সোডিয়ামের রাসায়নিক প্রতীক কী?", en: "What is the chemical symbol of Sodium?" },
+      options: [
+        { bn: "S", en: "S" },
+        { bn: "Na", en: "Na" },
+        { bn: "So", en: "So" },
+        { bn: "N", en: "N" },
+      ],
       answer: 1,
     },
     {
-      q: "Which data type stores True or False in Python?",
-      options: ["str", "int", "bool", "list"],
+      q: {
+        bn: "Python-এ True বা False সংরক্ষণে কোন data type ব্যবহৃত হয়?",
+        en: "Which data type stores True or False in Python?",
+      },
+      options: [
+        { bn: "str", en: "str" },
+        { bn: "int", en: "int" },
+        { bn: "bool", en: "bool" },
+        { bn: "list", en: "list" },
+      ],
       answer: 2,
     },
   ];
@@ -593,13 +947,23 @@ export function TestsPage() {
   }
 
   return (
-    <StudentShell title="Mock Tests" subtitle="Practice, submit and review your results.">
+    <StudentShell
+      title={{ bn: "অনুশীলনী পরীক্ষা", en: "Mock tests" }}
+      subtitle={{ bn: "অনুশীলন করো, জমা দাও এবং ফল দেখো।", en: "Practice, submit, and review your results." }}
+    >
       <div className="space-y-6">
         <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#21180f] to-[#111412] p-7">
-          <p className="text-xs font-semibold tracking-widest text-orange-400">PRACTICE TEST</p>
-          <h2 className="mt-4 text-3xl font-semibold">General Science & ICT</h2>
+          <p className="text-sm font-semibold tracking-widest text-orange-400">
+            <BilingualText bn="অনুশীলনী পরীক্ষা" en="Practice test" />
+          </p>
+          <h2 className="mt-4 text-3xl font-semibold">
+            <BilingualText bn="সাধারণ বিজ্ঞান ও আইসিটি" en="General science & ICT" />
+          </h2>
           <p className="mt-2 text-sm text-gray-400">
-            {questions.length} questions · {questions.length} marks
+            <BilingualText
+              bn={`${questions.length}টি প্রশ্ন · ${questions.length} নম্বর`}
+              en={`${questions.length} questions · ${questions.length} marks`}
+            />
           </p>
         </div>
 
@@ -607,12 +971,16 @@ export function TestsPage() {
           <div className="space-y-5">
             {questions.map((q, i) => (
               <section key={i} className="rounded-2xl border border-white/10 bg-[#111512] p-5 sm:p-7">
-                <p className="text-xs text-orange-400">QUESTION {i + 1}</p>
-                <h3 className="mt-3 font-semibold">{q.q}</h3>
+                <p className="text-sm text-orange-400">
+                  <BilingualText bn={`প্রশ্ন ${i + 1}`} en={`Question ${i + 1}`} />
+                </p>
+                <h3 className="mt-3 font-semibold">
+                  <BilingualText bn={q.q.bn} en={q.q.en} />
+                </h3>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {q.options.map((option, j) => (
                     <button
-                      key={option}
+                      key={option.en}
                       onClick={() => setAnswers((old) => ({ ...old, [i]: j }))}
                       className={`rounded-xl border p-3 text-left text-sm transition ${
                         answers[i] === j
@@ -620,7 +988,8 @@ export function TestsPage() {
                           : "border-white/10 bg-[#090b0a] text-gray-300 hover:border-white/30"
                       }`}
                     >
-                      {String.fromCharCode(65 + j)}. {option}
+                      <span className="mr-2">{String.fromCharCode(65 + j)}.</span>
+                      <BilingualText bn={option.bn} en={option.en} />
                     </button>
                   ))}
                 </div>
@@ -632,19 +1001,27 @@ export function TestsPage() {
               disabled={saving || Object.keys(answers).length !== questions.length}
               className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-black disabled:opacity-40"
             >
-              {saving ? "Submitting..." : "Submit Test"}
+              <BilingualText
+                bn={saving ? "জমা হচ্ছে..." : "পরীক্ষা জমা দাও"}
+                en={saving ? "Submitting..." : "Submit test"}
+              />
             </button>
 
             {error && <p className="text-sm text-red-400">{error}</p>}
           </div>
         ) : (
           <section className="rounded-3xl border border-orange-500/20 bg-[#111512] p-10 text-center">
-            <p className="text-sm text-gray-400">Your score</p>
+            <p className="text-sm text-gray-400">
+              <BilingualText bn="তোমার ফল" en="Your score" />
+            </p>
             <p className="mt-3 text-6xl font-bold text-orange-400">
               {result}/{questions.length}
             </p>
             <p className="mt-4 text-gray-300">
-              {Math.round((result / questions.length) * 100)}% correct
+              <BilingualText
+                bn={`${Math.round((result / questions.length) * 100)}% সঠিক`}
+                en={`${Math.round((result / questions.length) * 100)}% correct`}
+              />
             </p>
             <button
               onClick={() => {
@@ -653,7 +1030,7 @@ export function TestsPage() {
               }}
               className="mt-7 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-black"
             >
-              Try Again
+              <BilingualText bn="আবার চেষ্টা করো" en="Try again" />
             </button>
           </section>
         )}
@@ -792,10 +1169,15 @@ export function TimerPage() {
   const seconds = remainingSeconds % 60;
 
   return (
-    <StudentShell title="Focus Timer" subtitle="Focus on one task at a time.">
+    <StudentShell
+      title={{ bn: "মনোযোগ টাইমার", en: "Focus timer" }}
+      subtitle={{ bn: "একবারে একটি কাজে মনোযোগ দাও।", en: "Focus on one task at a time." }}
+    >
       <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <section className="rounded-3xl border border-white/10 bg-[#111512] p-6 text-center sm:p-10">
-          <p className="text-xs font-semibold tracking-widest text-orange-400">POMODORO FOCUS</p>
+          <p className="text-sm font-semibold tracking-widest text-orange-400">
+            <BilingualText bn="মনোযোগের সময়" en="Focus session" />
+          </p>
           <div
             className="mx-auto mt-8 flex h-64 w-64 items-center justify-center rounded-full p-[10px] sm:h-72 sm:w-72"
             style={{ background: `conic-gradient(var(--accent) ${progress * 100}%, var(--border) ${progress * 100}%)` }}
@@ -809,15 +1191,17 @@ export function TimerPage() {
             </div>
           </div>
           <div className="mx-auto mt-7 max-w-xs text-left">
-            <label htmlFor="focus-duration" className="mb-2 block text-xs text-gray-400">Focus duration (minutes)</label>
+            <label htmlFor="focus-duration" className="mb-2 block text-sm text-gray-400">
+              <BilingualText bn="সময় (মিনিট)" en="Focus duration (minutes)" />
+            </label>
             <input id="focus-duration" type="number" min={1} max={180} value={durationInput} disabled={running} onChange={(e) => updateDuration(e.target.value)} className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-4 py-3 text-sm disabled:opacity-60" />
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button onClick={toggleTimer} disabled={saving} className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-black disabled:opacity-50">
-              {running ? "Pause" : "Start focus"}
+              <BilingualText bn={running ? "বিরতি" : "মনোযোগ শুরু"} en={running ? "Pause" : "Start focus"} />
             </button>
             <button onClick={resetTimer} disabled={saving} className="rounded-xl border border-white/15 px-6 py-3 disabled:opacity-50">
-              Reset
+              <BilingualText bn="আবার শুরু" en="Reset" />
             </button>
           </div>
           {error && <p role="alert" className="mt-5 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
@@ -828,13 +1212,21 @@ export function TimerPage() {
         <section className="rounded-2xl border border-white/10 bg-[#111512] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-semibold">Session history</h2>
-              <p className="mt-1 text-xs text-gray-500">{sessions.length} saved sessions</p>
+              <h2 className="font-semibold">
+                <BilingualText bn="সেশনের ইতিহাস" en="Session history" />
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                <BilingualText bn={`${sessions.length}টি সংরক্ষিত সেশন`} en={`${sessions.length} saved sessions`} />
+              </p>
             </div>
-            <span className="rounded-lg border border-white/10 px-2.5 py-1 text-xs text-gray-400">{durationMinutes} min focus</span>
+            <span className="rounded-lg border border-white/10 px-2.5 py-1 text-sm text-gray-400">
+              <BilingualText bn={`${durationMinutes} মিনিট`} en={`${durationMinutes} min focus`} />
+            </span>
           </div>
           {sessions.length === 0 ? (
-            <p className="py-12 text-center text-sm text-gray-500">Completed sessions will appear here.</p>
+            <p className="py-12 text-center text-base text-gray-500">
+              <BilingualText bn="সেশন শেষ করলে এখানে দেখা যাবে।" en="Completed sessions will appear here." />
+            </p>
           ) : (
             <ul className="mt-5 space-y-2">
               {sessions.slice(0, 6).map((session) => (
@@ -860,7 +1252,11 @@ export function ProfilePage() {
   const [purposeLoading, setPurposeLoading] = useState(true);
   const [purposeSaving, setPurposeSaving] = useState(false);
   const [purposeLoadError, setPurposeLoadError] = useState("");
-  const [purposeMessage, setPurposeMessage] = useState("");
+  const [purposeMessage, setPurposeMessage] = useState<{
+    bn: string;
+    en: string;
+    error: boolean;
+  } | null>(null);
   const [purposeRetry, setPurposeRetry] = useState(0);
 
   useEffect(() => {
@@ -915,26 +1311,41 @@ export function ProfilePage() {
     const currentUser = user;
 
     setPurposeSaving(true);
-    setPurposeMessage("");
+    setPurposeMessage(null);
     try {
       await ensureUserProfile(currentUser);
       await saveUserPurposes(currentUser, purposes);
-      setPurposeMessage("Choices saved / পছন্দ সংরক্ষিত হয়েছে।");
+      setPurposeMessage({
+        bn: "পছন্দ সংরক্ষিত হয়েছে।",
+        en: "Your choices have been saved.",
+        error: false,
+      });
     } catch (error) {
       console.error("Could not save profile purposes:", error);
-      setPurposeMessage("Could not save your choices / পছন্দ সংরক্ষণ করা যায়নি।");
+      setPurposeMessage({
+        bn: "পছন্দ সংরক্ষণ করা যায়নি।",
+        en: "Could not save your choices.",
+        error: true,
+      });
     } finally {
       setPurposeSaving(false);
     }
   }
 
   return (
-    <StudentShell title="My Profile" subtitle="Manage your account information.">
+    <StudentShell
+      title={{ bn: "আমার প্রোফাইল", en: "My profile" }}
+      subtitle={{ bn: "অ্যাকাউন্টের তথ্য ও পছন্দ বদলাও।", en: "Manage your account information." }}
+    >
       <section className="max-w-2xl rounded-2xl border border-white/10 bg-[#111512] p-6 sm:p-8">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold">Appearance</p>
-            <p className="mt-1 text-xs text-gray-500">Choose your preferred theme</p>
+            <p className="text-sm font-semibold">
+              <BilingualText bn="চেহারা" en="Appearance" />
+            </p>
+            <p className="mt-1 text-sm text-gray-500">
+              <BilingualText bn="পছন্দের থিম বেছে নাও" en="Choose your preferred theme" />
+            </p>
           </div>
           <ThemeToggle />
         </div>
@@ -943,24 +1354,29 @@ export function ProfilePage() {
             selected={purposes}
             onChange={(nextPurposes) => {
               setPurposes(nextPurposes);
-              setPurposeMessage("");
+              setPurposeMessage(null);
             }}
             disabled={purposeLoading || purposeSaving || Boolean(purposeLoadError)}
           />
           {purposeLoading && (
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Loading choices... / পছন্দ লোড হচ্ছে...
+              <BilingualText bn="পছন্দ লোড হচ্ছে..." en="Loading choices..." />
             </p>
           )}
           {purposeLoadError && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p role="alert" className="text-sm text-red-400">{purposeLoadError}</p>
+              <p role="alert" className="text-sm text-red-400">
+                <BilingualText
+                  bn="পছন্দ লোড করা যায়নি। আবার চেষ্টা করো।"
+                  en={purposeLoadError}
+                />
+              </p>
               <button
                 type="button"
                 onClick={() => setPurposeRetry((attempt) => attempt + 1)}
                 className="min-h-11 rounded-lg border border-white/10 px-4 py-2 text-sm"
               >
-                Retry / আবার চেষ্টা
+                <BilingualText bn="আবার চেষ্টা" en="Retry" />
               </button>
             </div>
           )}
@@ -969,14 +1385,18 @@ export function ProfilePage() {
             disabled={purposeLoading || purposeSaving || Boolean(purposeLoadError)}
             className="mt-5 min-h-12 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-black disabled:opacity-50"
           >
-            {purposeSaving ? "Saving... / সংরক্ষণ হচ্ছে..." : "Save choices / পছন্দ সংরক্ষণ"}
+            <BilingualText
+              bn={purposeSaving ? "সংরক্ষণ হচ্ছে..." : "পছন্দ সংরক্ষণ"}
+              en={purposeSaving ? "Saving..." : "Save choices"}
+              englishClassName="text-white/75"
+            />
           </button>
           {purposeMessage && (
             <p
-              role={purposeMessage.startsWith("Could not") ? "alert" : "status"}
+              role={purposeMessage.error ? "alert" : "status"}
               className="mt-3 text-sm text-orange-300"
             >
-              {purposeMessage}
+              <BilingualText bn={purposeMessage.bn} en={purposeMessage.en} />
             </p>
           )}
         </form>
@@ -985,15 +1405,19 @@ export function ProfilePage() {
         </div>
         <form onSubmit={saveProfile} className="space-y-5">
           <div>
-            <label className="mb-2 block text-sm text-gray-400">Full Name</label>
+            <label className="mb-2 block text-sm text-gray-400">
+              <BilingualText bn="পুরো নাম" en="Full name" />
+            </label>
             <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 outline-none focus:border-orange-500" />
           </div>
           <div>
-            <label className="mb-2 block text-sm text-gray-400">Email</label>
+            <label className="mb-2 block text-sm text-gray-400">
+              <BilingualText bn="ইমেইল" en="Email" />
+            </label>
             <input value={user?.email || ""} disabled className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 text-gray-500" />
           </div>
           <button disabled={saving} className="rounded-xl bg-orange-500 px-6 py-3 font-semibold text-black disabled:opacity-50">
-            {saving ? "Saving..." : "Save Profile"}
+            <BilingualText bn={saving ? "সংরক্ষণ হচ্ছে..." : "প্রোফাইল সংরক্ষণ"} en={saving ? "Saving..." : "Save profile"} />
           </button>
         </form>
         {message && <p className="mt-4 text-sm text-orange-300">{message}</p>}

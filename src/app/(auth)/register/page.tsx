@@ -19,6 +19,7 @@ import {
 } from "@/lib/user-profile";
 import PurposePicker from "@/components/onboarding/PurposePicker";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import BilingualText from "@/components/ui/BilingualText";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -132,10 +133,31 @@ export default function RegisterPage() {
       <section className="hidden border-r border-white/[0.07] p-10 lg:flex lg:flex-col lg:justify-between">
         <Link href="/" className="text-xl font-bold">Career<span className="text-orange-500"> Cabin</span></Link>
         <div className="max-w-xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-400">Build a routine</p>
-          <p className="mt-5 text-5xl font-semibold leading-tight tracking-tight">Turn study time into steady progress.</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-orange-400">
+            <BilingualText bn="নিয়মিত অভ্যাস গড়ো" en="Build a routine" />
+          </p>
+          <p className="mt-5 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            <BilingualText
+              bn="পড়ো, শেখো, প্রস্তুতি নাও—নিজের গতিতে এগিয়ে চলো।"
+              en="Read, learn, prepare, and make steady progress."
+              englishClassName="mt-3 text-base"
+            />
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            {[
+              ["শান্ত পরিবেশ", "A calm place to focus"],
+              ["নিজের লক্ষ্য", "Goals that fit you"],
+              ["এক ধাপ করে অগ্রগতি", "Progress, one step at a time"],
+            ].map(([bn, en]) => (
+              <div key={bn} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <BilingualText bn={bn} en={en} />
+              </div>
+            ))}
+          </div>
         </div>
-        <p className="text-xs text-[#64716c]">Plan · Focus · Practice · Progress</p>
+        <p className="text-sm text-[#64716c]">
+          <BilingualText bn="পরিকল্পনা · মনোযোগ · অগ্রগতি" en="Plan · Focus · Progress" />
+        </p>
       </section>
       <div className="flex min-h-screen items-center px-5 py-12 sm:px-10 lg:px-12">
         <div className="mx-auto w-full max-w-sm">
@@ -144,12 +166,22 @@ export default function RegisterPage() {
             <ThemeToggle compact />
           </div>
           <h1 className="text-2xl font-semibold">
-            {purposeStep ? "Make this space yours / নিজের মতো সাজাও" : "Create your account"}
+            <BilingualText
+              bn={purposeStep ? "নিজের মতো সাজাও" : "অ্যাকাউন্ট তৈরি করো"}
+              en={purposeStep ? "Make this space yours" : "Create your account"}
+              englishClassName="text-sm"
+            />
           </h1>
-          <p className="mt-2 text-sm text-gray-400">
-            {purposeStep
-              ? "Choose what fits now. You can change this later. / এখন যেটা মানায় বেছে নাও—পরে বদলাতে পারবে।"
-              : "Start building better study habits today."}
+          <p className="mt-2">
+            <BilingualText
+              bn={purposeStep
+                ? "এখন যেটা মানায় বেছে নাও—পরে বদলাতে পারবে।"
+                : "আজ থেকেই নিজের পড়া বা কাজের অভ্যাস গড়ে তোলো।"}
+              en={purposeStep
+                ? "Choose what fits now. You can change this later."
+                : "Start building a routine for your work or learning."}
+              englishClassName="text-sm"
+            />
           </p>
 
           {error && (
@@ -168,22 +200,31 @@ export default function RegisterPage() {
                 }}
                 disabled={loading}
               />
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <div className="flex w-full gap-3 sm:justify-end">
                 <button
                   type="button"
                   disabled={loading}
                   onClick={() => void savePurposeSelection([])}
-                  className="min-h-12 rounded-xl border border-white/10 px-5 py-3 text-sm disabled:opacity-50"
+                  className="min-h-12 flex-1 rounded-xl border border-white/10 px-4 py-3 text-sm disabled:opacity-50 sm:flex-none"
                 >
-                  {loading ? "Saving... / সংরক্ষণ হচ্ছে..." : "Skip for now / এখন বাদ দাও"}
+                  <BilingualText
+                    bn={loading ? "সংরক্ষণ হচ্ছে..." : "এখন বাদ দাও"}
+                    en={loading ? "Saving..." : "Skip for now"}
+                    className="text-left"
+                  />
                 </button>
                 <button
                   type="button"
                   disabled={loading}
                   onClick={continueToWorkspace}
-                  className="min-h-12 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-black disabled:opacity-50"
+                  className="min-h-12 flex-1 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-black disabled:opacity-50 sm:flex-none"
                 >
-                  {loading ? "Saving... / সংরক্ষণ হচ্ছে..." : "Continue / এগিয়ে যাও"}
+                  <BilingualText
+                    bn={loading ? "সংরক্ষণ হচ্ছে..." : "এগিয়ে যাও"}
+                    en={loading ? "Saving..." : "Continue"}
+                    className="text-left"
+                    englishClassName="text-white/75"
+                  />
                 </button>
               </div>
             </div>
@@ -192,7 +233,7 @@ export default function RegisterPage() {
               <form onSubmit={register} className="mt-7 space-y-5">
                 <div>
                   <label htmlFor="name" className="mb-2 block text-sm text-gray-300">
-                    Full name
+                    <BilingualText bn="পুরো নাম" en="Full name" />
                   </label>
                   <input
                     id="name"
@@ -200,14 +241,14 @@ export default function RegisterPage() {
                     autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
+                    placeholder="তোমার নাম"
                     className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="email" className="mb-2 block text-sm text-gray-300">
-                    Email address
+                    <BilingualText bn="ইমেইল ঠিকানা" en="Email address" />
                   </label>
                   <input
                     id="email"
@@ -223,7 +264,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label htmlFor="password" className="mb-2 block text-sm text-gray-300">
-                    Password
+                    <BilingualText bn="পাসওয়ার্ড" en="Password" />
                   </label>
                   <div className="relative">
                     <input
@@ -234,11 +275,16 @@ export default function RegisterPage() {
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 8 characters"
+                      placeholder="কমপক্ষে ৮ অক্ষর"
                       className="w-full rounded-xl border border-white/10 bg-[#090b0a] px-4 py-3 pr-16 outline-none focus:border-orange-500"
                     />
-                    <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#94a3a1]">
-                      {showPassword ? "Hide" : "Show"}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((value) => !value)}
+                      aria-label={showPassword ? "পাসওয়ার্ড লুকাও (Hide password)" : "পাসওয়ার্ড দেখাও (Show password)"}
+                      className="absolute right-1 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg px-2 text-xs text-[#94a3a1]"
+                    >
+                      {showPassword ? "লুকাও" : "দেখাও"}
                     </button>
                   </div>
                 </div>
@@ -248,13 +294,19 @@ export default function RegisterPage() {
                   disabled={loading}
                   className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-black hover:bg-orange-400 disabled:opacity-50"
                 >
-                  {loading ? "Creating account..." : "Create Account"}
+                  <BilingualText
+                    bn={loading ? "অ্যাকাউন্ট তৈরি হচ্ছে..." : "অ্যাকাউন্ট তৈরি করো"}
+                    en={loading ? "Creating account..." : "Create account"}
+                    englishClassName="text-white/75"
+                  />
                 </button>
               </form>
 
               <div className="my-6 flex items-center gap-3">
                 <div className="h-px flex-1 bg-white/10" />
-                <span className="text-xs text-gray-500">OR</span>
+                <span className="text-sm text-gray-500">
+                  <BilingualText bn="অথবা" en="OR" />
+                </span>
                 <div className="h-px flex-1 bg-white/10" />
               </div>
 
@@ -264,13 +316,13 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="w-full rounded-xl border border-white/10 py-3 text-sm hover:bg-white/5 disabled:opacity-50"
               >
-                Continue with Google
+                <BilingualText bn="Google দিয়ে চালিয়ে যাও" en="Continue with Google" />
               </button>
 
               <p className="mt-7 text-center text-sm text-gray-400">
-                Already have an account?{" "}
-                <Link href="/login" className="font-semibold text-orange-400">
-                  Sign in
+                <BilingualText bn="আগে থেকেই অ্যাকাউন্ট আছে?" en="Already have an account?" />
+                <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-orange-400">
+                  <BilingualText bn="সাইন ইন" en="Sign in" />
                 </Link>
               </p>
             </>
