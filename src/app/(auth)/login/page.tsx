@@ -148,7 +148,7 @@ export default function LoginPage() {
       </section>
       <div className="flex min-h-screen items-center px-5 py-12 sm:px-10 lg:px-12">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-10 flex items-center justify-between">
+          <div className="mb-10 flex items-center justify-between gap-3">
             <Link href="/" className="text-xl font-bold lg:hidden">Career<span className="text-orange-500"> Cabin</span></Link>
             <ThemeToggle compact />
           </div>
@@ -195,7 +195,12 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   className="w-full rounded-lg border border-white/10 bg-[#111513] px-4 py-3 pr-16 outline-none focus:border-orange-500"
                 />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#94a3a1]">
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 flex h-11 min-w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-md px-2 text-xs text-[#94a3a1]"
+                >
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>

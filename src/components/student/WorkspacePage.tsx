@@ -17,8 +17,15 @@ import {
 import { updateProfile } from "firebase/auth";
 import { useAuth } from "@/context/AuthContext";
 import { auth, db } from "@/lib/firebase";
+import PurposePicker from "@/components/onboarding/PurposePicker";
 import StudentShell from "@/components/student/StudentShell";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import {
+  ensureUserProfile,
+  getUserPurposes,
+  saveUserPurposes,
+  type MemberPurpose,
+} from "@/lib/user-profile";
 
 type Item = {
   id: string;
@@ -849,6 +856,40 @@ export function ProfilePage() {
   const [name, setName] = useState(user?.displayName || "");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [purposes, setPurposes] = useState<MemberPurpose[]>([]);
+  const [purposeLoading, setPurposeLoading] = useState(true);
+  const [purposeSaving, setPurposeSaving] = useState(false);
+  const [purposeLoadError, setPurposeLoadError] = useState("");
+  const [purposeMessage, setPurposeMessage] = useState("");
+  const [purposeRetry, setPurposeRetry] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    const currentUser = user;
+    let active = true;
+
+    async function loadPurposes() {
+      setPurposeLoading(true);
+      setPurposeLoadError("");
+      try {
+        await ensureUserProfile(currentUser);
+        const savedPurposes = await getUserPurposes(currentUser);
+        if (active) setPurposes(savedPurposes ?? []);
+      } catch (error) {
+        console.error("Could not load profile purposes:", error);
+        if (active) {
+          setPurposeLoadError("Could not load your choices. Please retry.");
+        }
+      } finally {
+        if (active) setPurposeLoading(false);
+      }
+    }
+
+    void loadPurposes();
+    return () => {
+      active = false;
+    };
+  }, [purposeRetry, user]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -868,6 +909,25 @@ export function ProfilePage() {
     }
   }
 
+  async function savePurposePreferences(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || purposeLoadError) return;
+    const currentUser = user;
+
+    setPurposeSaving(true);
+    setPurposeMessage("");
+    try {
+      await ensureUserProfile(currentUser);
+      await saveUserPurposes(currentUser, purposes);
+      setPurposeMessage("Choices saved / পছন্দ সংরক্ষিত হয়েছে।");
+    } catch (error) {
+      console.error("Could not save profile purposes:", error);
+      setPurposeMessage("Could not save your choices / পছন্দ সংরক্ষণ করা যায়নি।");
+    } finally {
+      setPurposeSaving(false);
+    }
+  }
+
   return (
     <StudentShell title="My Profile" subtitle="Manage your account information.">
       <section className="max-w-2xl rounded-2xl border border-white/10 bg-[#111512] p-6 sm:p-8">
@@ -878,6 +938,48 @@ export function ProfilePage() {
           </div>
           <ThemeToggle />
         </div>
+        <form onSubmit={savePurposePreferences} className="mb-8 border-b border-white/10 pb-8">
+          <PurposePicker
+            selected={purposes}
+            onChange={(nextPurposes) => {
+              setPurposes(nextPurposes);
+              setPurposeMessage("");
+            }}
+            disabled={purposeLoading || purposeSaving || Boolean(purposeLoadError)}
+          />
+          {purposeLoading && (
+            <p className="mt-3 text-sm text-[var(--muted)]">
+              Loading choices... / পছন্দ লোড হচ্ছে...
+            </p>
+          )}
+          {purposeLoadError && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p role="alert" className="text-sm text-red-400">{purposeLoadError}</p>
+              <button
+                type="button"
+                onClick={() => setPurposeRetry((attempt) => attempt + 1)}
+                className="min-h-11 rounded-lg border border-white/10 px-4 py-2 text-sm"
+              >
+                Retry / আবার চেষ্টা
+              </button>
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={purposeLoading || purposeSaving || Boolean(purposeLoadError)}
+            className="mt-5 min-h-12 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-black disabled:opacity-50"
+          >
+            {purposeSaving ? "Saving... / সংরক্ষণ হচ্ছে..." : "Save choices / পছন্দ সংরক্ষণ"}
+          </button>
+          {purposeMessage && (
+            <p
+              role={purposeMessage.startsWith("Could not") ? "alert" : "status"}
+              className="mt-3 text-sm text-orange-300"
+            >
+              {purposeMessage}
+            </p>
+          )}
+        </form>
         <div className="mb-7 flex h-20 w-20 items-center justify-center rounded-full bg-orange-500/15 text-3xl font-bold text-orange-400">
           {(name || user?.email || "S").charAt(0).toUpperCase()}
         </div>

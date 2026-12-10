@@ -18,6 +18,20 @@ service cloud.firestore {
       );
     }
 
+    function validPurposes(purposes) {
+      return purposes is list
+        && purposes.size() <= 6
+        && purposes.toSet().size() == purposes.size()
+        && purposes.hasOnly([
+          'academic',
+          'job-prep',
+          'skill-learning',
+          'reading',
+          'own-work',
+          'other'
+        ]);
+    }
+
     function validStudentProfile(userId) {
       return request.resource.data.keys().hasOnly([
           'uid',
@@ -26,10 +40,13 @@ service cloud.firestore {
           'photoURL',
           'role',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'purposes'
         ])
         && request.resource.data.uid == userId
-        && request.resource.data.role == 'student';
+        && request.resource.data.role == 'student'
+        && (!('purposes' in request.resource.data)
+          || validPurposes(request.resource.data.purposes));
     }
 
     function validBookingRequest() {
@@ -86,8 +103,11 @@ service cloud.firestore {
           'displayName',
           'email',
           'photoURL',
-          'updatedAt'
-        ]);
+          'updatedAt',
+          'purposes'
+        ])
+        && (!('purposes' in request.resource.data)
+          || validPurposes(request.resource.data.purposes));
       allow delete: if false;
 
       match /tasks/{taskId} {

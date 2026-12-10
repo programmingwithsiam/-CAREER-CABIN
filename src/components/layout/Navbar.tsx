@@ -48,7 +48,7 @@ export default function Navbar() {
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-lg lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 text-lg lg:hidden"
         >
           {menuOpen ? "✕" : "☰"}
         </button>

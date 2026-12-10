@@ -33,6 +33,18 @@ function StudentShellContent({
   const { user } = useAuth();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileSignOutError, setMobileSignOutError] = useState("");
+
+  async function handleMobileSignOut() {
+    setMobileSignOutError("");
+    try {
+      await signOut(auth);
+      setMenuOpen(false);
+    } catch (error) {
+      console.error("Could not sign out:", error);
+      setMobileSignOutError("Could not sign out. Please try again.");
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
@@ -101,8 +113,9 @@ function StudentShellContent({
               <ThemeToggle compact />
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="rounded-lg border border-white/10 px-3 py-2 text-sm lg:hidden"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 text-sm lg:hidden"
                 aria-label="Toggle navigation"
+                aria-expanded={menuOpen}
               >
                 ☰
               </button>
@@ -149,6 +162,18 @@ function StudentShellContent({
                   );
                 })}
               </div>
+              {mobileSignOutError && (
+                <p role="alert" className="mt-3 text-sm text-red-400">
+                  {mobileSignOutError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleMobileSignOut()}
+                className="mt-3 min-h-11 w-full rounded-lg border border-red-500/30 px-4 py-3 text-left text-sm font-medium text-red-400 hover:bg-red-500/10"
+              >
+                Sign out
+              </button>
             </nav>
           )}
 

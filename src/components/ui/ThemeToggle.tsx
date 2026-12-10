@@ -24,7 +24,7 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
       title={isLight ? "Dark mode" : "Light mode"}
       aria-pressed={isLight}
       className={`inline-flex items-center justify-center rounded-lg border border-[var(--border)] text-sm ${
-        compact ? "h-10 w-10" : "h-10 gap-2 px-3"
+        compact ? "h-11 w-11" : "h-11 gap-2 px-3"
       } bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-elevated)]`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[18px] w-[18px]">
