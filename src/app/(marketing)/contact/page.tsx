@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/layout/Navbar";
+
+export const metadata: Metadata = {
+  title: "Contact Career Cabin | Jatrabari, Dhaka",
+  description:
+    "Call Career Cabin or visit our Jatrabari, Dhaka study space, open from 8:00 AM to 11:00 PM.",
+};
 
 const address =
   "Meghna Tower, 1/1, Rofiqul Islam Road, Gobindpur, Shonir Akhra, Jatrabari, Dhaka-1236, Bangladesh";
@@ -64,19 +71,27 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#111513] p-6 sm:p-8">
-          <p className="text-sm font-semibold">Career Cabin</p>
-          <p className="mt-2 text-sm text-[#94a3a1]">
-            Jatrabari, Dhaka Division, Bangladesh
-          </p>
-          <a
-            href={mapUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-block text-sm font-medium text-orange-400 hover:text-orange-300"
-          >
-            Get directions to Meghna Tower →
-          </a>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#111513] p-6 sm:p-8">
+            <h2 className="font-semibold">WhatsApp</h2>
+            <p className="mt-2 text-sm text-[#94a3a1]">
+              Our WhatsApp number will be added soon.
+            </p>
+            <button
+              type="button"
+              disabled
+              className="mt-5 min-h-11 rounded-lg bg-emerald-700/40 px-4 py-2.5 text-sm font-semibold text-emerald-100/70 disabled:cursor-not-allowed"
+            >
+              WhatsApp number coming soon
+            </button>
+          </section>
+
+          <section className="rounded-2xl border border-white/[0.08] bg-[#111513] p-6 sm:p-8">
+            <h2 className="font-semibold">Opening hours</h2>
+            <p className="mt-2 text-sm text-[#94a3a1]">
+              8:00 AM–11:00 PM
+            </p>
+          </section>
         </div>
       </section>
     </main>

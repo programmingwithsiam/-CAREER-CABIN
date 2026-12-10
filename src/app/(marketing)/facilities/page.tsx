@@ -1,5 +1,12 @@
 import Image from "next/image";
+import type { Metadata } from "next";
 import Navbar from "@/components/layout/Navbar";
+
+export const metadata: Metadata = {
+  title: "Study Space Facilities | Career Cabin, Jatrabari, Dhaka",
+  description:
+    "Explore Career Cabin's study space and member workspace in Jatrabari, Dhaka.",
+};
 
 const photos = [
   {
@@ -29,7 +36,6 @@ const facilities = [
   ["Quiet study zones", "Dedicated areas for sustained, distraction-free work."],
   ["Reliable connectivity", "A connected environment for research, courses and practice."],
   ["Comfortable seating", "Thoughtfully arranged seating for longer study sessions."],
-  ["Digital planning", "A workspace for schedules, focus sessions and test history."],
 ];
 
 export default function Page() {

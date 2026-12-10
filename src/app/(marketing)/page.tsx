@@ -1,17 +1,22 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { Metadata } from "next";
 import Navbar from "@/components/layout/Navbar";
+
+export const metadata: Metadata = {
+  title: "Study Space in Jatrabari, Dhaka | Career Cabin",
+  description:
+    "Monthly membership at Career Cabin in Jatrabari, Dhaka is Tk 1,200, with access from 8:00 AM to 11:00 PM.",
+};
 
 const features = [
   { title: "A focused place", text: "Purpose-built seating and a calm environment for distraction-free study." },
   { title: "A clear routine", text: "Plan tasks, protect focus blocks, and review progress in one workspace." },
-  { title: "Flexible access", text: "Choose the visit or membership that fits the way you study." },
+  { title: "Monthly membership", text: "One monthly plan with access from 8:00 AM to 11:00 PM." },
 ];
 
 const plans = [
-  { name: "Day pass", price: "From published rates", text: "Ideal for a short, focused study session.", featured: false },
-  { name: "Weekly", price: "Flexible access", text: "Build consistency across a complete study week.", featured: false },
-  { name: "Monthly", price: "Best for routines", text: "A stable place for long-term academic work.", featured: true },
+  { name: "Monthly membership", price: "Tk 1,200 / month", text: "Access hours: 8:00 AM–11:00 PM.", featured: true },
 ];
 
 export default function HomePage() {
@@ -32,14 +37,10 @@ export default function HomePage() {
             Career Cabin brings a calm physical study space and a practical digital workspace together. Read, learn, prepare for what&apos;s next, or simply finish a good book.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/register" className="rounded-lg bg-orange-500 px-6 py-3.5 text-center text-sm font-semibold text-black hover:bg-orange-400">
-              Create an account
-            </Link>
-            <Link href="/facilities" className="rounded-lg border border-white/10 px-6 py-3.5 text-center text-sm hover:bg-white/5">
+            <Link href="/facilities" className="rounded-lg bg-orange-500 px-6 py-3.5 text-center text-sm font-semibold text-black hover:bg-orange-400">
               Explore facilities
             </Link>
           </div>
-          <p className="mt-5 text-xs text-[#64716c]">Physical membership and in-platform features may be managed separately.</p>
         </div>
 
         <div className="relative">
@@ -77,7 +78,7 @@ export default function HomePage() {
             <h2 className="mt-4 max-w-xl text-3xl font-semibold tracking-tight sm:text-5xl">Plan. Focus. Review. Repeat.</h2>
           </div>
           <p className="max-w-lg text-sm leading-7 text-[#94a3a1] lg:justify-self-end">
-            Keep assignments organized, run timed focus sessions, take practice tests, and keep a history of the work you complete.
+            Keep plans organized, run timed focus sessions, take practice tests, and keep a history of the work you complete.
           </p>
         </div>
 
@@ -98,19 +99,20 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl">
           <div className="max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">Membership</p>
-            <h2 className="mt-4 text-3xl font-semibold sm:text-5xl">Choose your access.</h2>
+            <h2 className="mt-4 text-3xl font-semibold sm:text-5xl">One simple monthly plan.</h2>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-10 grid max-w-md gap-4">
             {plans.map((plan) => (
               <article key={plan.name} className={`rounded-xl border p-6 ${plan.featured ? "border-orange-500/60 bg-orange-500/[0.06]" : "border-white/[0.08] bg-[#111513]"}`}>
                 <p className="font-semibold">{plan.name}</p>
                 <p className="mt-6 text-lg text-orange-400">{plan.price}</p>
                 <p className="mt-3 min-h-12 text-sm leading-6 text-[#94a3a1]">{plan.text}</p>
-                <Link href="/membership" className="mt-7 block border-t border-white/[0.08] pt-5 text-sm text-[#94a3a1] hover:text-white">View details →</Link>
               </article>
             ))}
           </div>
-          <p className="mt-5 text-xs text-[#64716c]">Actual availability and prices should be confirmed from the current membership configuration.</p>
+          <Link href="/pricing" className="mt-7 inline-block rounded-lg border border-orange-500/40 px-5 py-3 text-sm font-semibold text-orange-400 hover:bg-orange-500/10">
+            View monthly membership
+          </Link>
         </div>
       </section>
 
@@ -120,7 +122,7 @@ export default function HomePage() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">Ready when you are</p>
             <h2 className="mt-4 text-3xl font-semibold sm:text-4xl">Make the next session count.</h2>
           </div>
-          <Link href="/register" className="mt-7 inline-block rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-semibold text-black hover:bg-orange-400 lg:mt-0">Get started</Link>
+          <Link href="/contact" className="mt-7 inline-block rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-semibold text-black hover:bg-orange-400 lg:mt-0">Contact us</Link>
         </div>
       </section>
 
