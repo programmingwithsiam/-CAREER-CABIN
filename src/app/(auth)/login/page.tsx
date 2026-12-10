@@ -46,7 +46,12 @@ function getGoogleSignInError(error: unknown) {
 }
 
 async function getPostLoginPath(user: User) {
-  await ensureUserProfile(user);
+  try {
+    await ensureUserProfile(user);
+  } catch (err: unknown) {
+    console.error("Could not ensure the user profile:", err);
+  }
+
   const { claims } = await user.getIdTokenResult(true);
   const hasAdminClaim =
     claims.admin === true ||
@@ -136,7 +141,7 @@ export default function LoginPage() {
       <section className="hidden border-r border-white/[0.07] p-10 lg:flex lg:flex-col lg:justify-between">
         <Link href="/" className="text-xl font-bold">Career<span className="text-orange-500"> Cabin</span></Link>
         <div className="max-w-xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-400">Student workspace</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-400">Member workspace</p>
           <p className="mt-5 text-5xl font-semibold leading-tight tracking-tight">A quieter way to get serious work done.</p>
         </div>
         <p className="text-xs text-[#64716c]">Plan · Focus · Practice · Progress</p>
@@ -205,7 +210,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-black transition hover:bg-orange-400 disabled:opacity-50"
+              className="min-h-12 w-full touch-manipulation rounded-xl bg-orange-500 py-3 font-semibold text-black transition hover:bg-orange-400 active:scale-[0.99] disabled:opacity-50"
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
@@ -221,7 +226,7 @@ export default function LoginPage() {
             type="button"
             onClick={googleLogin}
             disabled={loading}
-            className="w-full rounded-xl border border-white/10 py-3 text-sm font-medium transition hover:bg-white/5 disabled:opacity-50"
+            className="min-h-12 w-full touch-manipulation rounded-xl border border-white/10 py-3 text-sm font-medium transition hover:bg-white/5 active:scale-[0.99] disabled:opacity-50"
           >
             Continue with Google
           </button>

@@ -26,10 +26,10 @@ export default function HomePage() {
             Study space + productivity platform
           </div>
           <h1 className="mt-7 max-w-3xl text-[42px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl lg:text-[72px]">
-            Your space to study deeper.
+            A calm place to read, learn, prepare, and grow.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-[#94a3a1] sm:text-lg">
-            Career Cabin brings a calm physical study environment and a practical digital workspace together, so every session starts with a plan and ends with progress.
+            Career Cabin brings a calm physical study space and a practical digital workspace together. Read, learn, prepare for what&apos;s next, or simply finish a good book.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/register" className="rounded-lg bg-orange-500 px-6 py-3.5 text-center text-sm font-semibold text-black hover:bg-orange-400">
@@ -47,7 +47,7 @@ export default function HomePage() {
           <div className="relative rounded-2xl border border-white/[0.09] bg-[#111513] p-3">
             <Image
               src="/images/career-cabin/study-room-01.png"
-              alt="Students studying at Career Cabin in Jatrabari, Dhaka"
+              alt="People studying at Career Cabin in Jatrabari, Dhaka"
               width={768}
               height={1024}
               priority

@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       !userId.trim() ||
       !bookingId.trim()
     ) {
-      throw new AdminApiError("A student ID and booking ID are required.", 400);
+      throw new AdminApiError("A member ID and booking ID are required.", 400);
     }
     if (status !== "approved" && status !== "rejected") {
       throw new AdminApiError("Choose approved or rejected status.", 400);

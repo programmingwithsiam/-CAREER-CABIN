@@ -61,7 +61,7 @@ export default function Page() {
       setStudents((current) => append ? [...current, ...page.students] : page.students);
       setCursor(page.nextCursor);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load student records.");
+      setError(cause instanceof Error ? cause.message : "Could not load member records.");
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -79,7 +79,7 @@ export default function Page() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(cause instanceof Error ? cause.message : "Could not load student records.");
+          setError(cause instanceof Error ? cause.message : "Could not load member records.");
         }
       })
       .finally(() => {
@@ -111,23 +111,23 @@ export default function Page() {
       );
       setStudentDetails(details);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load student details.");
+      setError(cause instanceof Error ? cause.message : "Could not load member details.");
     } finally {
       setDetailLoading(false);
     }
   }
 
   return (
-    <AdminShell title="Students" subtitle="Student directory from verified Firestore profiles.">
+    <AdminShell title="Members" subtitle="Member directory from verified profiles.">
       <div className="space-y-5">
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
-            <label className="sr-only" htmlFor="student-search">Search students</label>
+            <label className="sr-only" htmlFor="student-search">Search members</label>
             <input
               id="student-search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search loaded students by name or email"
+              placeholder="Search loaded members by name or email"
               className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]"
             />
             <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
@@ -164,14 +164,14 @@ export default function Page() {
 
         {error && <ErrorBanner message={error} />}
 
-        <section aria-label="Student directory" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+        <section aria-label="Member directory" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           {loading ? (
-            <p className="p-8 text-center text-sm text-[var(--muted)]">Loading student records...</p>
+            <p className="p-8 text-center text-sm text-[var(--muted)]">Loading member records...</p>
           ) : visibleStudents.length === 0 ? (
             <div className="px-5 py-14 text-center">
-              <h2 className="font-semibold">No matching student records</h2>
+              <h2 className="font-semibold">No matching member records</h2>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                Try changing the filters or check back after students register.
+                Try changing the filters or check back after new members join.
               </p>
             </div>
           ) : (
@@ -180,7 +180,7 @@ export default function Page() {
                 <table className="w-full min-w-[860px] text-left text-sm">
                   <thead className="bg-[var(--surface-secondary)] text-xs text-[var(--muted)]">
                     <tr>
-                      <th className="px-5 py-3 font-medium">Student</th>
+                      <th className="px-5 py-3 font-medium">Member</th>
                       <th className="px-5 py-3 font-medium">Membership</th>
                       <th className="px-5 py-3 font-medium">Account</th>
                       <th className="px-5 py-3 font-medium">Registered</th>
@@ -245,7 +245,7 @@ export default function Page() {
               onClick={() => void loadStudents(cursor, true)}
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-sm font-medium hover:bg-[var(--surface-secondary)] disabled:opacity-60"
             >
-              {loadingMore ? "Loading..." : "Load more students"}
+              {loadingMore ? "Loading..." : "Load more members"}
             </button>
           </div>
         )}
@@ -255,12 +255,12 @@ export default function Page() {
           <section
             role="dialog"
             aria-modal="true"
-            aria-labelledby="student-details-title"
+            aria-labelledby="member-details-title"
             className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="student-details-title" className="text-lg font-semibold">Student profile</h2>
+                <h2 id="member-details-title" className="text-lg font-semibold">Member profile</h2>
                 {studentDetails && (
                   <p className="mt-1 break-all text-sm text-[var(--muted)]">
                     {studentDetails.profile.displayName || studentDetails.profile.email}
@@ -275,7 +275,7 @@ export default function Page() {
               </button>
             </div>
             {detailLoading ? (
-              <p className="py-12 text-center text-sm text-[var(--muted)]">Loading student activity...</p>
+              <p className="py-12 text-center text-sm text-[var(--muted)]">Loading member activity...</p>
             ) : studentDetails ? (
               <div className="mt-6 grid gap-5 md:grid-cols-2">
                 <DetailList title="Profile">

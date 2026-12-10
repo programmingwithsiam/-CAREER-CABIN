@@ -11,7 +11,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 
 const navigation = [
   { label: "Overview", href: "/admin/dashboard", section: "Workspace" },
-  { label: "Students", href: "/admin/students", section: "Operations" },
+  { label: "Members", href: "/admin/students", section: "Operations" },
   { label: "Bookings", href: "/admin/bookings", section: "Operations" },
   { label: "Payments", href: "/admin/payments", section: "Operations" },
   { label: "Seats", href: "/admin/seats", section: "Operations" },
@@ -123,7 +123,7 @@ function ShellContent({
             href="/student/dashboard"
             className="mt-6 inline-flex rounded-lg border border-[var(--border)] px-5 py-3 text-sm hover:bg-[var(--surface-secondary)]"
           >
-            Open student workspace
+            Open member workspace
           </Link>
         </div>
       </main>

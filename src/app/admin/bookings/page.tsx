@@ -102,7 +102,7 @@ export default function Page() {
   }
 
   return (
-    <AdminShell title="Bookings" subtitle="Review real student requests. Approval checks seat inventory transactionally.">
+    <AdminShell title="Bookings" subtitle="Review member requests. Approval checks seat inventory transactionally.">
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <label className="sr-only" htmlFor="booking-search">Search bookings</label>
@@ -110,7 +110,7 @@ export default function Page() {
             id="booking-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search title, student, email, or UID"
+            placeholder="Search title, member, email, or UID"
             className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm outline-none focus:border-[var(--accent)]"
           />
           <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
@@ -140,7 +140,7 @@ export default function Page() {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-14 text-center">
               <h2 className="font-semibold">No booking requests found</h2>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                Try another filter or wait for a student request.
+                Try another filter or wait for a member request.
               </p>
             </div>
           ) : visibleBookings.map((booking) => {
@@ -155,7 +155,7 @@ export default function Page() {
                         {booking.status}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm">{booking.studentName || "Student name not provided"}</p>
+                    <p className="mt-2 text-sm">{booking.studentName || "Member name not provided"}</p>
                     <p className="mt-1 break-all text-xs text-[var(--muted)]">
                       {booking.studentEmail || booking.userId}
                     </p>

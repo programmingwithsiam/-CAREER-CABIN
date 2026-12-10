@@ -23,14 +23,14 @@ const week = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const firstName = user?.displayName?.split(" ")[0] || "Student";
+  const firstName = user?.displayName?.split(" ")[0] || "Member";
 
   return (
     <StudentShell title="Overview" subtitle="A clear view of your study day.">
       <div className="space-y-6">
         <section className="relative overflow-hidden rounded-2xl border border-orange-500/20 bg-[#171a16] p-6 sm:p-8">
           <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-orange-500/[0.07] blur-3xl" />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-orange-400">Student workspace</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-orange-400">Member workspace</p>
           <h1 className="mt-4 text-2xl font-semibold sm:text-3xl">Welcome back, {firstName}</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-[#94a3a1]">
             Choose one meaningful task, protect a focus block, and keep the streak moving.

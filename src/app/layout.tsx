@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Career Cabin | Study. Focus. Achieve.",
   description:
-    "A smarter learning and productivity platform for students.",
+    "A calm study and productivity space for members to read, learn, prepare, and focus.",
 };
 
 export default function RootLayout({

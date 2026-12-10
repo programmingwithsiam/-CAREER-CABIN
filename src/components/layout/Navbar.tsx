@@ -67,13 +67,13 @@ export default function Navbar() {
                 {link.label}
               </a>
             ))}
-            <a
+            <Link
               href="/login"
               onClick={() => setMenuOpen(false)}
-              className="rounded-full bg-orange-500 px-5 py-3 text-center text-sm font-semibold text-black"
+              className="flex min-h-12 items-center justify-center rounded-full bg-orange-500 px-5 py-3 text-center text-sm font-semibold text-black"
             >
-              Student Login ↗
-            </a>
+              Member Login ↗
+            </Link>
             <ThemeToggle />
           </div>
         </div>

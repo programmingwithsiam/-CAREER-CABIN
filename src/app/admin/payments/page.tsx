@@ -107,7 +107,7 @@ export default function Page() {
             id="payment-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search transaction ID, student, email, or UID"
+            placeholder="Search transaction ID, member, email, or UID"
             className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm outline-none focus:border-[var(--accent)]"
           />
           <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
@@ -144,7 +144,7 @@ export default function Page() {
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-semibold">{payment.studentName || "Student name not provided"}</h2>
+                    <h2 className="font-semibold">{payment.studentName || "Member name not provided"}</h2>
                     <span className="rounded-full bg-[var(--surface-secondary)] px-2.5 py-1 text-xs capitalize">{payment.status}</span>
                   </div>
                   <p className="mt-1 break-all text-xs text-[var(--muted)]">

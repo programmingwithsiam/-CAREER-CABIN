@@ -11,7 +11,7 @@ const photos = [
   },
   {
     src: "/images/career-cabin/study-room-02.png",
-    alt: "Students studying at individual wooden desks inside Career Cabin",
+    alt: "People studying at individual wooden desks inside Career Cabin",
     label: "Room to settle in",
     width: 1024,
     height: 768,

@@ -103,8 +103,8 @@ const quickActions = [
     icon: "↗",
   },
   {
-    title: "View students",
-    description: "Open the student directory",
+    title: "View members",
+    description: "Open the member directory",
     href: "/admin/students",
     icon: "↗",
   },
@@ -155,7 +155,7 @@ export default function Page() {
     accent: string;
   }[] = [
     {
-      label: "Total students",
+      label: "Total members",
       value: summary.students,
       note: range === "all" ? "All registered accounts" : `In the last ${range}`,
       icon: "students",
@@ -230,7 +230,7 @@ export default function Page() {
                 Welcome back, {firstName}
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)] sm:text-base">
-                Here&apos;s the latest activity across students, bookings, payments,
+                Here&apos;s the latest activity across members, bookings, payments,
                 and your study space.
               </p>
             </div>
@@ -434,9 +434,9 @@ export default function Page() {
 
         <section className="grid gap-4 xl:grid-cols-2">
           <ActivityList
-            title="Recent students"
+            title="Recent members"
             href="/admin/students"
-            empty="New student accounts will appear here."
+            empty="New member accounts will appear here."
             loading={loading}
             error={loadError}
             itemCount={summary.recentStudents.length}
@@ -455,7 +455,7 @@ export default function Page() {
                   </span>
                 </span>
                 <span className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] font-medium text-[var(--muted)]">
-                  Student
+                  Member
                 </span>
               </li>
             ))}
@@ -479,7 +479,7 @@ export default function Page() {
                     {booking.title || "Booking request"}
                   </span>
                   <span className="mt-1 block truncate text-xs text-[var(--muted)]">
-                    Student ID: {booking.userId}
+                    Member ID: {booking.userId}
                   </span>
                 </span>
                 <StatusBadge status={booking.status} />

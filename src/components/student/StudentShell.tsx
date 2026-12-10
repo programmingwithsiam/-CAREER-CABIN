@@ -90,7 +90,7 @@ function StudentShellContent({
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#090b0a]/90 px-5 py-4 backdrop-blur-xl sm:px-8">
             <div>
-              <p className="text-xs text-gray-500">Student Workspace</p>
+              <p className="text-xs text-gray-500">Member Workspace</p>
               <h1 className="mt-1 text-lg font-semibold">{title}</h1>
               {subtitle && (
                 <p className="mt-1 text-xs text-gray-500">{subtitle}</p>
@@ -109,7 +109,7 @@ function StudentShellContent({
 
               <div className="hidden text-right sm:block">
                 <p className="text-sm font-medium">
-                  {user?.displayName || "Student"}
+                  {user?.displayName || "Member"}
                 </p>
                 <button
                   onClick={() => signOut(auth)}

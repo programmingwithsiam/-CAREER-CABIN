@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     const userRef = db.collection("users").doc(uid);
     const userSnapshot = await userRef.get();
     if (!userSnapshot.exists) {
-      throw new AdminApiError("Student record not found.", 404);
+      throw new AdminApiError("Member record not found.", 404);
     }
 
     const [bookings, courseProgress, studySessions, testResults, payments] =

@@ -4,7 +4,7 @@ export default function Page() {
   return (
     <AdminModuleNotice
       title="Memberships"
-      subtitle="Configure plans and manage student membership history."
+      subtitle="Configure plans and manage member access history."
       source="membership plans, assignments, and payment-backed status"
     />
   );
